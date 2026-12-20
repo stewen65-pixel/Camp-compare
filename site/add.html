@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新增營地｜營地候選清單</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23244236'/%3E%3Cpath d='M16 6L5 25h22L16 6z' stroke='%23f5f2ea' stroke-width='2.1' fill='none' stroke-linejoin='round'/%3E%3Cpath d='M16 15l-4 10h8l-4-10z' fill='%23b85d32'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261220-1230" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner" style="padding-bottom:14px;">
+      <div class="header-top" style="padding-bottom:0;">
+        <div class="brand-block">
+          <a href="index.html" class="brand-mark" aria-label="返回營地候選清單" style="text-decoration:none;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 2 20h20L12 3Z"/>
+              <path d="M12 12 8.5 20h7L12 12Z"/>
+            </svg>
+          </a>
+          <div>
+            <h1 class="brand-title">新增營地到候選清單</h1>
+            <p class="brand-sub">貼上愛露營、露營樂、開心露營、營區官網、官方粉專或 Google 地圖連結，免登入直接送出，系統自動查證訂位方式、守則與特色並同步上線</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-sm" href="index.html">← 返回營地清單與比較</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="add-container">
+    <div class="add-rule-banner">
+      <h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+        為什麼建議貼上「訂位平台頁或營區官方連結」？
+      </h2>
+      <p>
+        台灣露營區的<strong>訂位開放時間（需不需要搶位）、夜衝與門禁規定、包區帳數、海拔與景觀特色</strong>常會隨季節或營主調整。
+        貼上 <strong>愛露營（icamping.app）、露營樂（easycamp.com.tw）、開心露營、營區官網、官方 Facebook / IG 粉專或 Google 地圖營地頁</strong> 後，雲端自動收錄引擎會自動補齊營地特色標籤、訂位連結、公告守則、海拔地形卡與實景照片，並寫入全站與 Google Sheet「營地總表」。
+      </p>
+    </div>
+
+    <!-- STEP 1: Campsite URL Input & Validation -->
+    <section class="step-card" id="step-1">
+      <div class="step-head">
+        <span class="step-badge">1</span>
+        <h3>貼上營地訂位頁、官網、官方粉專或 Google 地圖網址（必填）</h3>
+      </div>
+
+      <div>
+        <label class="field-label" for="official-url-input">營地訂位平台 / 官網 / 官方粉專 URL</label>
+        <div class="url-row">
+          <input
+            id="official-url-input"
+            class="field-input"
+            style="flex:1 1 320px;"
+            type="url"
+            placeholder="例如：https://m.icamping.app/store/xxx 或 https://www.easycamp.com.tw/Store_xxxx.html 或 https://www.facebook.com/..."
+            autocomplete="off"
+          />
+          <button id="verify-url-btn" class="btn btn-primary" type="button">驗證營地頁面</button>
+        </div>
+        <p class="field-hint">
+          請貼上該營地的「專屬介紹頁或訂位頁」網址；不接受平台首頁、蝦皮／Momo 電商、PTT／Dcard／Mobile01 論壇或一般縮網址（bit.ly / reurl.cc）。
+        </p>
+      </div>
+
+      <div id="url-alert" class="alert-box"></div>
+
+      <details style="font-size:0.82rem;color:var(--ink-secondary);">
+        <summary style="cursor:pointer;font-weight:600;color:var(--pine);">台灣常用露營訂位平台快速連結（點開找營地專屬頁）</summary>
+        <div class="brand-chips" style="margin-top:10px;" id="platform-directory"></div>
+      </details>
+    </section>
+
+    <!-- STEP 2: Live Preview & Confirmation -->
+    <section class="step-card is-locked" id="step-2">
+      <div class="step-head">
+        <span class="step-badge">2</span>
+        <h3>核對營地頁面資訊（確認與你要新增的營區一致）</h3>
+      </div>
+
+      <div id="preview-wrap">
+        <p style="margin:0;font-size:0.86rem;color:var(--ink-muted);">完成步驟 1 驗證後，這裡會顯示營地頁面標題、所屬平台、縮圖與重複檢查結果。</p>
+      </div>
+
+      <div id="dup-alert" class="alert-box"></div>
+
+      <label class="confirm-check" id="confirm-label">
+        <input type="checkbox" id="confirm-official-cb" disabled />
+        <span>
+          我已核對上方的<strong>營地網址與頁面資訊</strong>，確認這就是要加入候選清單的目標營區；送出後將由系統自動補齊特色標籤、訂位方式、公告守則並同步到全站。
+        </span>
+      </label>
+    </section>
+
+    <!-- STEP 3: Details, Feature Tags & Cloud Submit -->
+    <section class="step-card is-locked" id="step-3">
+      <div class="step-head">
+        <span class="step-badge">3</span>
+        <h3>填寫推薦人暱稱、營地特色標籤與備註並直接送出</h3>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="submitter-input">推薦人暱稱 <span style="color:var(--danger);">* 必填</span></label>
+          <input id="submitter-input" class="field-input" type="text" placeholder="例如：Stewen、露友阿明" maxlength="40" required />
+          <p class="field-hint">此暱稱會顯示在待收錄清單與收錄後的營地推薦備註</p>
+        </div>
+        <div>
+          <label class="field-label" for="camp-name-input">營地名稱（選填，若為 FB/地圖建議填寫）</label>
+          <input id="camp-name-input" class="field-input" type="text" placeholder="例如：五峰杉嵐露營區（自動偵測不到標題時以這欄為主）" maxlength="80" />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="region-input">縣市鄉鎮（選填）</label>
+          <input id="region-input" class="field-input" type="text" placeholder="例如：新竹五峰、苗栗泰安、南投仁愛" maxlength="40" />
+        </div>
+        <div>
+          <label class="field-label" for="booking-note-input">訂位方式／搶位小提醒（選填）</label>
+          <input id="booking-note-input" class="field-input" type="text" placeholder="例如：每月1號中午12點愛露營開放、或僅接4帳以上包區" maxlength="160" />
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label">營地特色快選標籤（選填，可複選）</label>
+        <div id="feature-quick-chips" class="pill-group" style="margin-top:4px;"></div>
+        <p class="field-hint">點選最吸引你的特色，自動收錄引擎會優先標記並查證相關資訊</p>
+      </div>
+
+      <div>
+        <label class="field-label" for="pros-input">吸引你的亮點／推薦原因（選填）</label>
+        <textarea id="pros-input" class="field-textarea" rows="3" placeholder="例如：原始杉木林超涼、階梯狀每層獨立不互相干擾、有落羽松湖景、老闆維護超乾淨..."></textarea>
+      </div>
+
+      <div>
+        <label class="field-label" for="cons-input">目前擔心的地方／特別守則提醒（選填）</label>
+        <textarea id="cons-input" class="field-textarea" rows="2" placeholder="例如：最後 2 公里產業道路較陡、需搶位、禁止攜帶寵物、無夜衝..."></textarea>
+      </div>
+
+      <div class="submit-actions">
+        <button id="submit-request-btn" class="btn btn-primary" type="button" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          送出新增營地申請（免登入）
+        </button>
+        <button id="copy-request-btn" class="btn" type="button" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          複製已驗證申請卡文字
+        </button>
+      </div>
+      <div id="submit-feedback" class="alert-box"></div>
+      <p class="field-hint" style="margin:0;">
+        送出後即刻進入下方「待收錄清單」，所有人皆可同步看到、無須登入任何帳號；雲端每 5 分鐘巡檢到新申請時會自動喚醒收錄引擎，補齊特色標籤、訂位連結、營區守則與實景照片後自動發佈上線。
+      </p>
+    </section>
+
+    <div id="submit-result-banner" class="alert-box"></div>
+
+    <!-- Live Pending / Recent Requests Feed -->
+    <section class="step-card" id="pending-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div class="step-head">
+          <span class="step-badge" style="background:var(--clay);">★</span>
+          <h3>目前待收錄／近期新增申請</h3>
+        </div>
+        <button id="refresh-requests-btn" class="btn btn-sm" type="button">重新整理</button>
+      </div>
+      <div id="pending-requests" class="request-list">
+        <p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">讀取中...</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="data/camps.js?v=20261220-1230"></script>
+  <script src="add.js?v=20261220-1230"></script>
+</body>
+</html>

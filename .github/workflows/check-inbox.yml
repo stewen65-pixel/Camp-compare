@@ -1,0 +1,75 @@
+name: Check Pending Campsite Submissions & Notes
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 每日台灣時間 09:23 靜默報表巡檢（僅輸出 Actions 摘要，不寄信、不推播；主力每 5 分鐘巡檢由 Cloudflare Worker 負責）
+    - cron: "23 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  check-inbox:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Worker Digest & Pending Requests
+        env:
+          WORKER_API_BASE: https://camp-compare-api.stewen65.workers.dev
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          api_base = os.environ["WORKER_API_BASE"].rstrip("/")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "")
+
+          def write_summary(md: str):
+              print(md)
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as f:
+                      f.write(md + "\n")
+
+          try:
+              req = urllib.request.Request(
+                  f"{api_base}/api/digest",
+                  headers={"User-Agent": "camp-compare-actions-patrol"},
+              )
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+          except Exception as exc:
+              write_summary(
+                  f"## 🏕️ 營地候選清單定時巡檢\n\n"
+                  f"- 狀態：暫時無法連上 `{api_base}/api/digest`：`{exc}`\n"
+              )
+              raise SystemExit(0)
+
+          pending = data.get("recent_pending") or []
+          pending_count = int(data.get("pending_count") or 0)
+          notes_count = int(data.get("total_notes_count") or 0)
+          dig = data.get("digest") or {}
+
+          lines = [
+              "## 🏕️ 營地候選清單靜默巡檢報告",
+              "",
+              f"- **待收錄營地**：**{pending_count}** 筆",
+              f"- **雲端優缺點筆記**：**{notes_count}** 則",
+              f"- **Worker 最後紀錄時間**：`{dig.get('last_checked_at') or '尚未執行'}`",
+              f"- **Worker 巡檢頻率**：{data.get('cron_schedule') or '—'}",
+              "",
+          ]
+
+          if pending:
+              lines.append("| 申請編號 | 營地名稱 / 標題 | 推薦人 | 地區 / 特色提示 | 來源連結 |")
+              lines.append("| --- | --- | --- | --- | --- |")
+              for r in pending:
+                  hints = " ".join(filter(None, [r.get("region_hint") or "", "、".join(r.get("feature_hints") or [])])) or "—"
+                  lines.append(
+                      f"| `{r.get('id', '')}` | {r.get('title', '—')} | {r.get('submitter', '露友')} | {hints} | {r.get('official_url', '')} |"
+                  )
+          else:
+              lines.append("✅ 目前沒有待收錄的新營地申請。")
+
+          write_summary("\n".join(lines))
+          PY

@@ -1,0 +1,9 @@
+.sheet-config.json
+.worker-config.json
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+.wrangler/

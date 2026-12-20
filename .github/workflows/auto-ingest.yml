@@ -1,0 +1,116 @@
+name: Auto-Ingest Pending Campsites (Event-Driven, 0-Cost)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Trigger reason (e.g. new-pending-camp or manual)"
+        required: false
+        default: "manual"
+      dry_run:
+        description: "Dry run only (inspect queue without calling Gemini or committing)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: auto-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    outputs:
+      pushed: ${{ steps.commit_push.outputs.pushed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js (for syntax check)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Auto-research and ingest pending campsites via Gemini Free Tier
+        env:
+          CAMP_WORKER_URL: https://camp-compare-api.stewen65.workers.dev
+          CAMP_WORKER_ADMIN_TOKEN: ${{ secrets.CAMP_WORKER_ADMIN_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-4-helium
+          SHEET_WEBHOOK_URL: ${{ secrets.SHEET_WEBHOOK_URL }}
+          SHEET_WEBHOOK_SECRET: ${{ secrets.SHEET_WEBHOOK_SECRET }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python3 scripts/auto_ingest.py run --max 3 --dry-run --manifest /tmp/ingested_requests.json
+          else
+            python3 scripts/auto_ingest.py run --max 3 --manifest /tmp/ingested_requests.json
+          fi
+
+      - name: Validate generated JSON & JS
+        run: |
+          node --check site/data/camps.js
+          node --check site/app.js
+          node --check site/add.js
+          python3 -c "import json; d=json.load(open('site/data/camps.json')); print('Validated campsites count:', len(d['camps']))"
+
+      - name: Commit and push updated catalog
+        id: commit_push
+        run: |
+          if [ -z "$(git status --porcelain research/ site/)" ]; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "No catalog changes to commit."
+            exit 0
+          fi
+          git config user.name "camp-compare-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add research/ site/
+          TITLES=$(python3 -c "import json; arr=json.load(open('/tmp/ingested_requests.json')); print(', '.join(x['title'] for x in arr) or 'new candidate campsite')")
+          git commit -m "Auto-ingest: ${TITLES}"
+          git push origin main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Mark ingested requests done in Cloudflare Worker KV
+        if: steps.commit_push.outputs.pushed == 'true'
+        env:
+          CAMP_WORKER_URL: https://camp-compare-api.stewen65.workers.dev
+          CAMP_WORKER_ADMIN_TOKEN: ${{ secrets.CAMP_WORKER_ADMIN_TOKEN }}
+        run: |
+          python3 scripts/auto_ingest.py mark-done-batch /tmp/ingested_requests.json
+
+  deploy_pages:
+    needs: ingest
+    if: needs.ingest.outputs.pushed == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./site"
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

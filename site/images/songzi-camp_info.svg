@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eaf3f5"/>
+      <stop offset="100%" stop-color="#f2f0e8"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#d8d2c6" stroke-width="0.5" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="420" rx="16" fill="#faf8f3"/>
+  <rect x="16" y="16" width="608" height="230" rx="12" fill="url(#sky)" stroke="#dfd9cd" stroke-width="1"/>
+  <rect x="16" y="16" width="608" height="230" rx="12" fill="url(#grid)"/>
+
+  <!-- Elevation Mountain Silhouette -->
+  <path d="M 16 226 Q 110 177 195 164 T 385 152 T 540 174 L 624 188 L 624 246 L 16 246 Z" fill="#48746d" opacity="0.34"/>
+  <path d="M 16 232 Q 140 200 275 188 T 515 194 L 624 220 L 624 246 L 16 246 Z" fill="#244236" opacity="0.22"/>
+  <line x1="16" y1="226" x2="624" y2="226" stroke="#244236" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.45"/>
+
+  <polygon points="68,186 55,216 81,216" fill="#244236" opacity="0.88"/><rect x="66" y="216" width="4" height="10" fill="#5c4a3a"/><polygon points="92,174 79,216 105,216" fill="#244236" opacity="0.88"/><rect x="90" y="216" width="4" height="10" fill="#5c4a3a"/><polygon points="118,162 105,216 131,216" fill="#244236" opacity="0.88"/><rect x="116" y="216" width="4" height="10" fill="#5c4a3a"/><polygon points="510,186 497,216 523,216" fill="#244236" opacity="0.88"/><rect x="508" y="216" width="4" height="10" fill="#5c4a3a"/><polygon points="538,174 525,216 551,216" fill="#244236" opacity="0.88"/><rect x="536" y="216" width="4" height="10" fill="#5c4a3a"/><polygon points="566,162 553,216 579,216" fill="#244236" opacity="0.88"/><rect x="564" y="216" width="4" height="10" fill="#5c4a3a"/>
+  <g transform="translate(278, 186)"><polygon points="42,0 0,44 84,44" fill="#f6f3ec" stroke="#244236" stroke-width="2.5" stroke-linejoin="round"/><polygon points="42,14 28,44 56,44" fill="#244236"/><line x1="42" y1="0" x2="42" y2="14" stroke="#b85d32" stroke-width="2"/></g>
+
+  <!-- Top Left Region & Title -->
+  <rect x="32" y="30" width="106" height="24" rx="12" fill="#2c6e7a"/>
+  <text x="85" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">台中・和平</text>
+  <text x="32" y="84" font-size="22" font-weight="700" fill="#1c211e">松滋露營區</text>
+
+  <!-- Top Right Elevation Gauge -->
+  <rect x="418" y="30" width="190" height="66" rx="10" fill="#ffffff" fill-opacity="0.9" stroke="#d5cfc3" stroke-width="1"/>
+  <text x="432" y="51" font-size="11" font-weight="600" fill="#6e756f">營區海拔高度</text>
+  <text x="594" y="53" text-anchor="end" font-size="18" font-weight="700" fill="#2c6e7a">706 m</text>
+  <rect x="432" y="66" width="162" height="10" rx="5" fill="#e8e3d8"/>
+  <rect x="432" y="66" width="85" height="10" rx="5" fill="#2c6e7a"/>
+  <text x="432" y="88" font-size="9.5" fill="#6e756f">200m</text>
+  <text x="594" y="88" text-anchor="end" font-size="9.5" fill="#6e756f">1,400m+</text>
+
+  <!-- Feature Tags Row -->
+  <rect x="32" y="270" width="64" height="26" rx="13" fill="#ffffff" stroke="#d5cfc3" stroke-width="1"/><text x="64.0" y="287" text-anchor="middle" font-size="12" font-weight="600" fill="#244236">森林區</text><rect x="104" y="270" width="78" height="26" rx="13" fill="#ffffff" stroke="#d5cfc3" stroke-width="1"/><text x="143.0" y="287" text-anchor="middle" font-size="12" font-weight="600" fill="#244236">溪流戲水</text><rect x="190" y="270" width="78" height="26" rx="13" fill="#ffffff" stroke="#d5cfc3" stroke-width="1"/><text x="229.0" y="287" text-anchor="middle" font-size="12" font-weight="600" fill="#244236">獨立包區</text><rect x="276" y="270" width="78" height="26" rx="13" fill="#ffffff" stroke="#d5cfc3" stroke-width="1"/><text x="315.0" y="287" text-anchor="middle" font-size="12" font-weight="600" fill="#244236">平緩好開</text>
+
+  <!-- Bottom 4 Spec Cards -->
+  <g font-family="Noto Sans TC, PingFang TC, sans-serif">
+    <rect x="32" y="312" width="138" height="84" rx="10" fill="#ffffff" stroke="#e2ddd3"/>
+    <text x="44" y="334" font-size="11" fill="#6e756f">帳位價位</text>
+    <text x="44" y="362" font-size="13.5" font-weight="700" fill="#1c211e">草皮 NT$900／雨棚 N</text>
+    <text x="44" y="382" font-size="10.5" fill="#4a524c">🟢 相對好訂（請先確認營業）</text>
+
+    <rect x="178" y="312" width="138" height="84" rx="10" fill="#ffffff" stroke="#e2ddd3"/>
+    <text x="190" y="334" font-size="11" fill="#6e756f">地面鋪面</text>
+    <text x="190" y="362" font-size="13" font-weight="700" fill="#1c211e">草皮／超大防雨棚</text>
+    <text x="190" y="382" font-size="10.5" fill="#4a524c">地形／營位條件</text>
+
+    <rect x="324" y="312" width="138" height="84" rx="10" fill="#ffffff" stroke="#e2ddd3"/>
+    <text x="336" y="334" font-size="11" fill="#6e756f">車輛停放</text>
+    <text x="336" y="362" font-size="13" font-weight="700" fill="#1c211e">車停帳邊（雨棚區車可停</text>
+    <text x="336" y="382" font-size="10.5" fill="#4a524c">卸裝備動線</text>
+
+    <rect x="470" y="312" width="138" height="84" rx="10" fill="#ffffff" stroke="#e2ddd3"/>
+    <text x="482" y="334" font-size="11" fill="#6e756f">主要訂位管道</text>
+    <text x="482" y="362" font-size="13" font-weight="700" fill="#2c6e7a">FB／Line私訊</text>
+    <text x="482" y="382" font-size="10.5" fill="#4a524c">點詳情看守則</text>
+  </g>
+</svg>

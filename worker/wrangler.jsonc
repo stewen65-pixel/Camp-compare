@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "camp-compare-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CAMP_KV",
+      "id": "TO_BE_FILLED_ON_DEPLOY"
+    }
+  ],
+  "vars": {
+    "GITHUB_REPO": "stewen65-pixel/Camp-compare",
+    "GH_WORKFLOW_FILE": "auto-ingest.yml"
+  }
+}
