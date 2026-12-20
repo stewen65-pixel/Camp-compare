@@ -56,6 +56,17 @@
     lightbox: { items: [], idx: 0 },
     detailId: null,
     detailMedia: "photo",
+    avail: {
+      active: false,
+      checkin: "",
+      nights: 1,
+      tents: 3,
+      privateFirst: true,
+      filter: "all", // all | available_any | private_only | manual | full
+      loading: false,
+      checkedAt: null,
+      results: {}, // campId -> availability object
+    },
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -287,55 +298,386 @@
     }
   }
 
-  function getFilteredCamps() {
-    const q = state.search.trim().toLowerCase();
-    return sortCamps(
-      state.camps.filter((c) => {
-        if (state.county !== "全部" && c.county !== state.county) return false;
-        if (state.platform !== "全部" && c.booking_platform !== state.platform) return false;
-        if (state.toggles.ratedOnly && !(c.rating > 0)) return false;
-        if (state.toggles.easyBook && c.booking_difficulty_code !== "easy") return false;
-        if (state.selectedTags.size > 0) {
-          const tags = new Set(c.feature_tags || []);
-          for (const reqTag of state.selectedTags) {
-            if (!tags.has(reqTag)) return false;
+  // ---------- Live Availability Helpers ----------
+  function formatIsoDateLocal(d) {
+    const yy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yy}-${mm}-${dd}`;
+  }
+
+  function getUpcomingSaturdayIso(weeksAhead = 0) {
+    const now = new Date();
+    const day = now.getDay(); // 0=Sun..6=Sat
+    let addDays = (6 - day + 7) % 7;
+    if (addDays === 0) addDays = 7; // if today is Saturday, default next Saturday
+    addDays += weeksAhead * 7;
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + addDays);
+    return formatIsoDateLocal(target);
+  }
+
+  function shortDateMD(iso) {
+    if (!iso || iso.length < 10) return iso || "";
+    return `${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
+  }
+
+  function isAutoCheckableCamp(c) {
+    const u = String(c?.booking_url || "");
+    return (
+      /icamping\.app\/store\//i.test(u) ||
+      /easycamp\.com\.tw\/Store_\d+\.html/i.test(u) ||
+      /happycamper\.tw\/[a-z0-9_-]+/i.test(u) ||
+      /(?:kparung700\.com|ssfarmcamp\.com|genesiscreate0129\.com\.tw)/i.test(u)
+    );
+  }
+
+  function availSortRank(r, privateFirst) {
+    if (!r) return 90;
+    if (r.status === "private_available") {
+      if (privateFirst) return r.private_kind === "dedicated" ? 1 : 2;
+      return 3;
+    }
+    if (r.status === "available") return privateFirst ? 3 : 1;
+    if (r.status === "partial") return 4;
+    if (r.status === "manual") return 5;
+    if (r.status === "not_open") return 6;
+    if (r.status === "error") return 7;
+    return 8; // full
+  }
+
+  function matchesAvailFilter(r, filterKey) {
+    if (!state.avail.active || filterKey === "all") return true;
+    const st = r?.status || "manual";
+    if (filterKey === "private_only") return st === "private_available";
+    if (filterKey === "available_any") return st === "private_available" || st === "available";
+    if (filterKey === "partial") return st === "partial";
+    if (filterKey === "manual") return st === "manual";
+    if (filterKey === "full") return st === "full" || st === "not_open" || st === "error";
+    return true;
+  }
+
+  function buildInquiryMessage(c) {
+    const a = state.avail;
+    const dTxt = a.checkin ? a.checkin.replace(/-/g, "/") : "近期週末";
+    const stayTxt = `${a.nights + 1}天${a.nights}夜`;
+    const privTxt = a.privateFirst ? `（或適合 ${a.tents} 帳的獨立包區）` : "";
+    return `您好！請問「${c.name}」在 ${dTxt}（${stayTxt}）還有 ${a.tents} 帳空位${privTxt}可以預訂嗎？謝謝！`;
+  }
+
+  function renderAvailCardStrip(c) {
+    if (!state.avail.active) return "";
+    const r = state.avail.results[c.id];
+    if (!r) {
+      return `
+        <div class="avail-card-strip avail-manual">
+          <div class="avail-card-top">
+            <span class="avail-card-badge">⏳ 查詢中...</span>
+            <span class="avail-card-meta">${esc(shortDateMD(state.avail.checkin))}・${state.avail.tents}帳</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const stayLabel = `${shortDateMD(state.avail.checkin)}（${state.avail.nights}晚・${state.avail.tents}帳）`;
+    let cls = "avail-manual";
+    let icon = "📞";
+    if (r.status === "private_available") {
+      cls = "avail-private";
+      icon = r.private_kind === "dedicated" ? "🏆" : "🏕️";
+    } else if (r.status === "available") {
+      cls = "avail-ok";
+      icon = "✅";
+    } else if (r.status === "partial") {
+      cls = "avail-partial";
+      icon = "🟡";
+    } else if (r.status === "full") {
+      cls = "avail-full";
+      icon = "❌";
+    } else if (r.status === "not_open") {
+      cls = "avail-not-open";
+      icon = "🔒";
+    } else if (r.status === "error") {
+      cls = "avail-error";
+      icon = "⚠️";
+    }
+
+    const copyBtn =
+      r.status === "manual"
+        ? `<div class="avail-card-actions"><button type="button" class="btn btn-xs btn-soft" data-copy-inquiry="${esc(c.id)}">📋 複製問空位訊息（帶日期與帳數）</button></div>`
+        : "";
+
+    return `
+      <div class="avail-card-strip ${cls}">
+        <div class="avail-card-top">
+          <span class="avail-card-badge">${icon} ${esc(r.status_label || "")}</span>
+          <span class="avail-card-meta">${esc(stayLabel)}｜${esc(r.source_platform || "")}</span>
+        </div>
+        <div class="avail-card-summary">${esc(r.summary || "")}</div>
+        ${copyBtn}
+      </div>
+    `;
+  }
+
+  function renderAvailSummaryBar() {
+    const bar = $("#avail-summary-bar");
+    const clearBtn = $("#avail-clear-btn");
+    if (!bar) return;
+    if (!state.avail.active) {
+      bar.style.display = "none";
+      if (clearBtn) clearBtn.style.display = "none";
+      return;
+    }
+    if (clearBtn) clearBtn.style.display = "inline-flex";
+
+    const vals = state.camps.map((c) => state.avail.results[c.id]).filter(Boolean);
+    const cntPrivate = vals.filter((r) => r.status === "private_available").length;
+    const cntRegular = vals.filter((r) => r.status === "available").length;
+    const cntAnyAvail = cntPrivate + cntRegular;
+    const cntPartial = vals.filter((r) => r.status === "partial").length;
+    const cntManual = vals.filter((r) => r.status === "manual").length;
+    const cntFull = vals.filter((r) => r.status === "full" || r.status === "not_open" || r.status === "error").length;
+
+    const pills = [
+      { key: "all", label: `全部排序 (${state.camps.length})` },
+      { key: "private_only", label: `🏆 獨立包區／可包區有位 (${cntPrivate})` },
+      { key: "available_any", label: `✅ 所有確認有位 (${cntAnyAvail})` },
+      { key: "partial", label: `🟡 剩餘帳數不足 (${cntPartial})` },
+      { key: "manual", label: `📞 需向營主確認 (${cntManual})` },
+      { key: "full", label: `❌ 已滿／未開放 (${cntFull})` },
+    ];
+
+    const timeStr = state.avail.checkedAt
+      ? new Date(state.avail.checkedAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false })
+      : "";
+
+    bar.style.display = "flex";
+    bar.innerHTML = `
+      <div class="avail-summary-pills" id="avail-filter-pills">
+        ${pills
+          .map(
+            (p) =>
+              `<button type="button" class="pill ${state.avail.filter === p.key ? "active" : ""}" data-avail-filter="${p.key}">${esc(p.label)}</button>`
+          )
+          .join("")}
+      </div>
+      <div class="avail-summary-note">
+        查詢條件：<strong>${esc(state.avail.checkin)}</strong> 入住（${state.avail.nights + 1}天${state.avail.nights}夜）、需求 <strong>${state.avail.tents} 帳</strong>${state.avail.privateFirst ? "、<strong>包區優先排序</strong>" : ""}${timeStr ? `｜即時查詢於 ${timeStr}（實際庫存以各平台結帳頁為準）` : ""}
+      </div>
+    `;
+  }
+
+  async function runAvailabilitySearch() {
+    if (state.avail.loading) return;
+    const checkin = ($("#avail-date")?.value || "").trim();
+    const nights = Math.max(1, parseInt($("#avail-nights")?.value || "1", 10) || 1);
+    const tents = Math.max(1, parseInt($("#avail-tents")?.value || "3", 10) || 3);
+    const privateFirst = Boolean($("#avail-private-first")?.checked);
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkin)) {
+      showToast("請先選擇預計入住日期");
+      return;
+    }
+
+    const searchBtn = $("#avail-search-btn");
+    const progWrap = $("#avail-progress-wrap");
+    const progFill = $("#avail-progress-fill");
+    const progText = $("#avail-progress-text");
+
+    state.avail.active = true;
+    state.avail.loading = true;
+    state.avail.checkin = checkin;
+    state.avail.nights = nights;
+    state.avail.tents = tents;
+    state.avail.privateFirst = privateFirst;
+    state.avail.filter = "all";
+    state.avail.results = {};
+    state.avail.checkedAt = null;
+
+    // Immediately classify non-online camps as manual
+    const onlineCamps = [];
+    for (const c of state.camps) {
+      if (isAutoCheckableCamp(c)) {
+        onlineCamps.push({
+          id: c.id,
+          booking_platform: c.booking_platform,
+          booking_url: c.booking_url,
+        });
+      } else {
+        state.avail.results[c.id] = {
+          id: c.id,
+          status: "manual",
+          status_label: "需向營主確認",
+          summary: `${c.booking_platform}（${c.booking_contact || "請洽營主"}）無公開即時空位 API，可點下方按鈕複製問位訊息`,
+          source_platform: c.booking_platform || "手動確認",
+          deep_link: c.booking_url || c.intro_url || "",
+        };
+      }
+    }
+
+    if (searchBtn) {
+      searchBtn.disabled = true;
+      searchBtn.textContent = "查詢中...";
+    }
+    if (progWrap) progWrap.style.display = "flex";
+    if (progFill) progFill.style.width = "8%";
+    if (progText) progText.textContent = `正在連線查詢 ${onlineCamps.length} 個線上訂位營區（0 / ${onlineCamps.length}）...`;
+    renderAvailSummaryBar();
+    renderCatalog();
+
+    // Query online camps in batches of 6 (stays safely under Worker subrequest limits)
+    const BATCH_SIZE = 6;
+    let doneCount = 0;
+    try {
+      for (let i = 0; i < onlineCamps.length; i += BATCH_SIZE) {
+        const batch = onlineCamps.slice(i, i + BATCH_SIZE);
+        try {
+          const resp = await fetch(`${NOTES_API_BASE}/api/availability`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ checkin, nights, tents, privateFirst, camps: batch }),
+          });
+          const data = await resp.json().catch(() => null);
+          if (resp.ok && data?.ok && Array.isArray(data.results)) {
+            for (const r of data.results) {
+              state.avail.results[r.id] = r;
+            }
+          } else {
+            for (const b of batch) {
+              state.avail.results[b.id] = {
+                id: b.id,
+                status: "error",
+                status_label: "查詢失敗",
+                summary: data?.error || "雲端查詢逾時，請直接開啟訂位頁確認",
+                source_platform: b.booking_platform,
+                deep_link: b.booking_url,
+              };
+            }
+          }
+        } catch {
+          for (const b of batch) {
+            state.avail.results[b.id] = {
+              id: b.id,
+              status: "error",
+              status_label: "網路逾時",
+              summary: "連線逾時，請直接點擊訂位頁查看即時空位",
+              source_platform: b.booking_platform,
+              deep_link: b.booking_url,
+            };
           }
         }
-        if (q) {
-          const notesTxt = (state.userNotes[c.id] || []).map((n) => `${n.author} ${n.text}`).join(" ");
-          const hay = [
-            c.name,
-            c.county,
-            c.district,
-            c.address,
-            (c.feature_tags || []).join(" "),
-            c.feature_summary,
-            c.tree_landscape,
-            c.terrain_layout,
-            c.recommended_zones,
-            c.ground_surface,
-            c.parking_mode,
-            c.price_detail,
-            c.booking_platform,
-            c.booking_method,
-            c.booking_guide,
-            c.camp_rules,
-            c.facilities,
-            c.road_access,
-            c.user_pros,
-            c.user_cons,
-            c.notes,
-            notesTxt,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          if (!hay.includes(q)) return false;
+        doneCount = Math.min(onlineCamps.length, doneCount + batch.length);
+        const pct = Math.round((doneCount / Math.max(1, onlineCamps.length)) * 100);
+        if (progFill) progFill.style.width = `${pct}%`;
+        if (progText) progText.textContent = `已即時查詢 ${doneCount} / ${onlineCamps.length} 個線上訂位營區...`;
+        renderAvailSummaryBar();
+        renderCatalog();
+      }
+      state.avail.checkedAt = new Date().toISOString();
+      const availCnt = Object.values(state.avail.results).filter(
+        (r) => r.status === "private_available" || r.status === "available"
+      ).length;
+      const privCnt = Object.values(state.avail.results).filter((r) => r.status === "private_available").length;
+      showToast(`查位完成！找到 ${availCnt} 家有位（其中 ${privCnt} 家可包區），已依包區優先排序`);
+    } finally {
+      state.avail.loading = false;
+      if (searchBtn) {
+        searchBtn.disabled = false;
+        searchBtn.textContent = "🔍 重新查空位";
+      }
+      if (progWrap) progWrap.style.display = "none";
+      renderAvailSummaryBar();
+      renderCatalog();
+    }
+  }
+
+  function clearAvailabilitySearch() {
+    state.avail.active = false;
+    state.avail.filter = "all";
+    state.avail.results = {};
+    state.avail.checkedAt = null;
+    const searchBtn = $("#avail-search-btn");
+    if (searchBtn) searchBtn.textContent = "🔍 連線查空位";
+    renderAvailSummaryBar();
+    renderCatalog();
+  }
+
+  function renderQuickWeekendButtons() {
+    const wrap = $("#avail-quick-dates");
+    if (!wrap) return;
+    const opts = [
+      { label: "近期週六", iso: getUpcomingSaturdayIso(0) },
+      { label: "下週六", iso: getUpcomingSaturdayIso(1) },
+      { label: "3週後週六", iso: getUpcomingSaturdayIso(3) },
+    ];
+    wrap.innerHTML = opts
+      .map(
+        (o) =>
+          `<button type="button" class="pill" data-quick-date="${o.iso}">${esc(o.label)} ${shortDateMD(o.iso)}</button>`
+      )
+      .join("");
+  }
+
+  function getFilteredCamps() {
+    const q = state.search.trim().toLowerCase();
+    const filtered = state.camps.filter((c) => {
+      if (state.avail.active && !matchesAvailFilter(state.avail.results[c.id], state.avail.filter)) {
+        return false;
+      }
+      if (state.county !== "全部" && c.county !== state.county) return false;
+      if (state.platform !== "全部" && c.booking_platform !== state.platform) return false;
+      if (state.toggles.ratedOnly && !(c.rating > 0)) return false;
+      if (state.toggles.easyBook && c.booking_difficulty_code !== "easy") return false;
+      if (state.selectedTags.size > 0) {
+        const tags = new Set(c.feature_tags || []);
+        for (const reqTag of state.selectedTags) {
+          if (!tags.has(reqTag)) return false;
         }
-        return true;
-      }),
-      state.sortBy
-    );
+      }
+      if (q) {
+        const notesTxt = (state.userNotes[c.id] || []).map((n) => `${n.author} ${n.text}`).join(" ");
+        const availTxt = state.avail.active ? (state.avail.results[c.id]?.summary || "") : "";
+        const hay = [
+          c.name,
+          c.county,
+          c.district,
+          c.address,
+          (c.feature_tags || []).join(" "),
+          c.feature_summary,
+          c.tree_landscape,
+          c.terrain_layout,
+          c.recommended_zones,
+          c.ground_surface,
+          c.parking_mode,
+          c.price_detail,
+          c.booking_platform,
+          c.booking_method,
+          c.booking_guide,
+          c.camp_rules,
+          c.facilities,
+          c.road_access,
+          c.user_pros,
+          c.user_cons,
+          c.notes,
+          notesTxt,
+          availTxt,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sorted = sortCamps(filtered, state.sortBy);
+    if (state.avail.active) {
+      return sorted.sort((a, b) => {
+        const ra = availSortRank(state.avail.results[a.id], state.avail.privateFirst);
+        const rb = availSortRank(state.avail.results[b.id], state.avail.privateFirst);
+        return ra - rb;
+      });
+    }
+    return sorted;
   }
 
   function hasActiveFilters() {
@@ -465,8 +807,13 @@
         const media = getCardMediaInfo(c);
         const isCompared = state.compareIds.includes(c.id);
         const ratingBadge = c.rating > 0 ? `<span class="badge badge-star">★ ${c.rating}.0</span>` : "";
-        const bookHref = c.booking_url || c.intro_url || "#";
+        const availRes = state.avail.active ? state.avail.results[c.id] : null;
+        const bookHref = (availRes && availRes.deep_link) || c.booking_url || c.intro_url || "#";
         const isTel = bookHref.startsWith("tel:");
+        const bookBtnLabel =
+          availRes && (availRes.status === "private_available" || availRes.status === "available")
+            ? `前往訂位（${shortDateMD(state.avail.checkin)}）↗`
+            : bookingActionLabel(c);
 
         return `
           <article class="camp-card ${isCompared ? "is-compared" : ""}" data-id="${esc(c.id)}">
@@ -494,6 +841,8 @@
               <div class="card-tags">
                 ${(c.feature_tags || []).map(renderFeatureTag).join("")}
               </div>
+
+              ${renderAvailCardStrip(c)}
 
               <p class="card-summary">${esc(c.feature_summary)}</p>
 
@@ -523,7 +872,7 @@
                 <div class="rules-hint-line" title="${esc(c.camp_rules)}">📋 ${esc((c.booking_guide || c.camp_rules || "").replace(/\n/g, " "))}</div>
                 <div class="booking-strip-actions">
                   <a class="btn btn-xs btn-primary" href="${esc(bookHref)}" ${isTel ? "" : 'target="_blank" rel="noopener noreferrer"'}>
-                    ${bookingActionLabel(c)}
+                    ${bookBtnLabel}
                   </a>
                   <button class="btn btn-xs btn-soft" type="button" data-open-detail="${esc(c.id)}|rules">
                     📋 守則與訂位介紹
@@ -859,12 +1208,13 @@
 
         <div class="detail-booking-box" id="detail-booking-anchor">
           <div style="font-size:0.92rem;font-weight:700;color:var(--pine);">📅 訂位方式與連結</div>
+          ${renderAvailCardStrip(c)}
           <div style="font-size:0.84rem;"><strong>訂位平台：</strong>${esc(c.booking_platform)}</div>
           <div style="font-size:0.83rem;color:var(--ink-secondary);"><strong>預訂管道：</strong>${esc(c.booking_method)}</div>
           <div style="font-size:0.83rem;color:var(--ink-secondary);"><strong>聯絡／代碼：</strong><span class="mono">${esc(c.booking_contact)}</span></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-            <a class="btn btn-sm btn-primary" style="flex:1;" href="${esc(bookHref)}" ${isTel ? "" : 'target="_blank" rel="noopener noreferrer"'}>
-              ${bookingActionLabel(c)}
+            <a class="btn btn-sm btn-primary" style="flex:1;" href="${esc((state.avail.active && state.avail.results[c.id]?.deep_link) || bookHref)}" ${isTel ? "" : 'target="_blank" rel="noopener noreferrer"'}>
+              ${state.avail.active && state.avail.results[c.id] && (state.avail.results[c.id].status === "private_available" || state.avail.results[c.id].status === "available") ? `前往訂位（${shortDateMD(state.avail.checkin)}）↗` : bookingActionLabel(c)}
             </a>
             <button class="btn btn-sm" type="button" data-copy-text="${esc(c.booking_contact)}">複製聯絡／代碼</button>
           </div>
@@ -1229,6 +1579,29 @@
         navigator.clipboard?.writeText(copyBtn.dataset.copyText || "").then(() => showToast("已複製聯絡資訊！"));
         return;
       }
+      const copyInqBtn = e.target.closest("[data-copy-inquiry]");
+      if (copyInqBtn) {
+        const camp = getCamp(copyInqBtn.dataset.copyInquiry);
+        if (camp) {
+          const msg = buildInquiryMessage(camp);
+          navigator.clipboard?.writeText(msg).then(() => showToast("已複製問空位訊息！可直接貼給營主"));
+        }
+        return;
+      }
+      const quickDateBtn = e.target.closest("[data-quick-date]");
+      if (quickDateBtn) {
+        const dateEl = $("#avail-date");
+        if (dateEl) dateEl.value = quickDateBtn.dataset.quickDate;
+        runAvailabilitySearch();
+        return;
+      }
+      const availFilterBtn = e.target.closest("[data-avail-filter]");
+      if (availFilterBtn) {
+        state.avail.filter = availFilterBtn.dataset.availFilter;
+        renderAvailSummaryBar();
+        renderCatalog();
+        return;
+      }
       const presetBtn = e.target.closest(".preset-btn");
       if (presetBtn) {
         state.compareIds = presetBtn.dataset.preset.split(",").filter((id) => getCamp(id)).slice(0, 4);
@@ -1320,6 +1693,20 @@
       renderLightbox();
     });
 
+    // Live availability form controls
+    $("#avail-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runAvailabilitySearch();
+    });
+    $("#avail-clear-btn")?.addEventListener("click", clearAvailabilitySearch);
+    $("#avail-private-first")?.addEventListener("change", (e) => {
+      state.avail.privateFirst = Boolean(e.target.checked);
+      if (state.avail.active) {
+        renderAvailSummaryBar();
+        renderCatalog();
+      }
+    });
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeLightbox();
@@ -1344,6 +1731,12 @@
     const realPhotos = state.camps.filter((c) => c.images?.has_real_photo).length;
     $("#header-meta").textContent = `共 ${state.camps.length} 個候選營地（${realPhotos} 筆實景照・已驗證訂位連結與營區守則）｜更新：${state.meta.updated_at || "2026-12"}`;
     $("#count-catalog").textContent = String(state.camps.length);
+
+    const dateEl = $("#avail-date");
+    if (dateEl && !dateEl.value) {
+      dateEl.value = getUpcomingSaturdayIso(1);
+    }
+    renderQuickWeekendButtons();
 
     renderCountyPills();
     renderFeatureTagPills();

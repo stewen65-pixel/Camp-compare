@@ -916,6 +916,740 @@ async function handleManualCronRun(request, env) {
   return jsonResponse(request, result, 200);
 }
 
+// ---------- Live Booking Availability Checker (0 KV writes, Edge-Cached) ----------
+const ICAMPING_GUEST_API_BASE = "https://api-guest-prod-tier-1-wwclgij22a-an.a.run.app/api/guest/v1";
+const ICAMPING_GUEST_API_KEY = "AIzaSyAKQXJQUSQUChNI3-RklARZWaIzI5hh3ds";
+const PHP_CALENDAR_HOSTS = new Set([
+  "www.kparung700.com",
+  "kparung700.com",
+  "www.ssfarmcamp.com",
+  "ssfarmcamp.com",
+  "www.genesiscreate0129.com.tw",
+  "genesiscreate0129.com.tw",
+]);
+const AVAIL_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+function buildNightDates(checkin, nights) {
+  const m = String(checkin || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const baseMs = Date.UTC(y, mo - 1, d);
+  const test = new Date(baseMs);
+  if (test.getUTCFullYear() !== y || test.getUTCMonth() + 1 !== mo || test.getUTCDate() !== d) {
+    return null;
+  }
+  const list = [];
+  for (let i = 0; i < nights; i++) {
+    const dt = new Date(baseMs + i * 86400000);
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getUTCDate()).padStart(2, "0");
+    list.push(`${yy}-${mm}-${dd}`);
+  }
+  return list;
+}
+
+function parseZoneMetadata(name, minOrder = 1) {
+  const s = String(name || "").trim();
+  const isCabin = /小木屋|合掌屋|方便屋|露營屋|民宿|套房|雅房|室內|客房|木屋|狩獵帳|神殿帳|露營車|車屋|免裝備/i.test(s);
+  const isPrivateName = /包區|包場|獨門|獨立|VIP|小包/i.test(s);
+  let pkgMin = null;
+  let pkgMax = null;
+
+  const rangeMatch = s.match(/(\d+)\s*[~～\-至]\s*(\d+)\s*帳/);
+  if (rangeMatch) {
+    pkgMin = Number(rangeMatch[1]);
+    pkgMax = Number(rangeMatch[2]);
+  } else {
+    const singleMatch =
+      s.match(/(\d+)\s*帳(?:包區|包場|小包|獨立|專用|區)?/) ||
+      s.match(/包(?:區|場)\s*[（(]?\s*(\d+)\s*帳?/);
+    if (singleMatch) {
+      pkgMin = Number(singleMatch[1]);
+      pkgMax = pkgMin;
+    }
+  }
+  if (minOrder > 1 && (!pkgMin || minOrder > pkgMin)) {
+    pkgMin = minOrder;
+    if (!pkgMax || pkgMax < pkgMin) pkgMax = pkgMin;
+  }
+  return { isCabin, isPrivateName, pkgMin, pkgMax };
+}
+
+function evaluateAvailability(rawZones, { tents, privateFirst, openHorizon = null, forceStatus = null, note = "" }) {
+  if (forceStatus === "not_open") {
+    return {
+      status: "not_open",
+      status_label: "尚未開放訂位",
+      summary: openHorizon ? `目前線上僅開放至 ${openHorizon}` : note || "該日期尚未開放線上訂位",
+      open_horizon: openHorizon,
+      matched_private: [],
+      matched_buyout: [],
+      matched_regular: [],
+      cabin_only: [],
+      total_regular_tents: 0,
+    };
+  }
+
+  const matchedPrivate = [];
+  const otherPrivate = [];
+  const matchedBuyout = [];
+  const matchedRegular = [];
+  const cabinOnly = [];
+  let totalRegularTents = 0;
+
+  for (const z of rawZones || []) {
+    const rem = Number(z.remaining || 0);
+    if (rem <= 0) continue;
+    const cap = z.cap != null ? Number(z.cap) : null;
+    const sold = z.sold != null ? Number(z.sold) : null;
+    const minOrder = Math.max(1, Number(z.minOrder || 1));
+    const meta = parseZoneMetadata(z.name, minOrder);
+
+    if (meta.isCabin) {
+      cabinOnly.push({
+        name: z.name,
+        remaining: rem,
+        price: z.price || null,
+      });
+      continue;
+    }
+
+    const isDedicatedPrivate = Boolean(z.isPackageApi || meta.isPrivateName);
+    if (isDedicatedPrivate) {
+      // Determine whether sold as package unit (e.g. cap=1 for "3帳包區") or per-tent (e.g. stock=5 for "5帳包區")
+      const isUnitPackage =
+        (cap !== null && cap <= 3 && (!meta.pkgMax || cap < meta.pkgMax)) ||
+        (cap === null && meta.pkgMax && rem < meta.pkgMax);
+      const effectiveCap = isUnitPackage
+        ? (meta.pkgMax ? rem * meta.pkgMax : rem * tents)
+        : rem;
+      const wholeZoneUntouched = !meta.pkgMax || isUnitPackage || rem >= meta.pkgMax;
+      const fitsTents =
+        effectiveCap >= tents &&
+        (isUnitPackage ? rem >= 1 : rem >= Math.max(tents, minOrder)) &&
+        wholeZoneUntouched;
+      const exactFit = meta.pkgMax
+        ? tents >= Math.max(1, (meta.pkgMin || meta.pkgMax) - 1) && tents <= meta.pkgMax + 1
+        : true;
+      const item = {
+        name: z.name,
+        remaining: rem,
+        cap,
+        pkg_min: meta.pkgMin,
+        pkg_max: meta.pkgMax,
+        is_unit: isUnitPackage,
+        exact_fit: exactFit,
+        price: z.price || null,
+        label: isUnitPackage
+          ? `${z.name}（剩 ${rem} 區可包）`
+          : `${z.name}（剩 ${rem} 帳）`,
+      };
+      if (fitsTents) {
+        matchedPrivate.push(item);
+      } else {
+        otherPrivate.push(item);
+      }
+      continue;
+    }
+
+    // Non-dedicated-package tent zone
+    totalRegularTents += rem;
+    const isUntouchedSmallZone =
+      sold === 0 && cap !== null && cap >= tents && cap <= Math.max(tents + 2, 6);
+    if (isUntouchedSmallZone) {
+      matchedBuyout.push({
+        name: z.name,
+        remaining: rem,
+        cap,
+        price: z.price || null,
+        label: `${z.name}（全空 ${rem}/${cap} 帳，可整區包下）`,
+      });
+    }
+    matchedRegular.push({
+      name: z.name,
+      remaining: rem,
+      cap,
+      price: z.price || null,
+      fits_single: rem >= tents && rem >= minOrder,
+      label: cap ? `${z.name}（剩 ${rem}/${cap} 帳）` : `${z.name}（剩 ${rem} 帳）`,
+    });
+  }
+
+  // Sort exact-fit private zones first
+  matchedPrivate.sort((a, b) => Number(b.exact_fit) - Number(a.exact_fit) || (a.pkg_max || 99) - (b.pkg_max || 99));
+  matchedBuyout.sort((a, b) => (a.cap || 99) - (b.cap || 99));
+  matchedRegular.sort((a, b) => Number(b.fits_single) - Number(a.fits_single) || b.remaining - a.remaining);
+
+  if (matchedPrivate.length > 0) {
+    const topNames = matchedPrivate.slice(0, 3).map((x) => x.label).join("、");
+    return {
+      status: "private_available",
+      private_kind: "dedicated",
+      status_label: "獨立包區有位",
+      summary: `可訂包區：${topNames}${matchedPrivate.length > 3 ? ` 等 ${matchedPrivate.length} 區` : ""}`,
+      open_horizon: openHorizon,
+      matched_private: matchedPrivate.slice(0, 6),
+      matched_buyout: matchedBuyout.slice(0, 4),
+      matched_regular: matchedRegular.slice(0, 6),
+      cabin_only: cabinOnly.slice(0, 3),
+      total_regular_tents: totalRegularTents,
+    };
+  }
+
+  if (privateFirst && matchedBuyout.length > 0) {
+    const topNames = matchedBuyout.slice(0, 3).map((x) => x.label).join("、");
+    return {
+      status: "private_available",
+      private_kind: "buyout",
+      status_label: "全空區可整區包下",
+      summary: `尚無人訂可包區：${topNames}`,
+      open_horizon: openHorizon,
+      matched_private: [],
+      matched_buyout: matchedBuyout.slice(0, 6),
+      matched_regular: matchedRegular.slice(0, 6),
+      cabin_only: cabinOnly.slice(0, 3),
+      total_regular_tents: totalRegularTents,
+    };
+  }
+
+  const singleFit = matchedRegular.filter((z) => z.fits_single);
+  if (singleFit.length > 0 || totalRegularTents >= tents) {
+    const topNames = (singleFit.length ? singleFit : matchedRegular)
+      .slice(0, 3)
+      .map((x) => x.label)
+      .join("、");
+    const splitNote = !singleFit.length && tents > 1 ? "（需分區湊帳）" : "";
+    return {
+      status: "available",
+      private_kind: null,
+      status_label: "散帳有位",
+      summary: `有空位${splitNote}：${topNames}${matchedRegular.length > 3 ? `（全區共剩 ${totalRegularTents} 帳）` : ""}`,
+      open_horizon: openHorizon,
+      matched_private: [],
+      matched_buyout: matchedBuyout.slice(0, 4),
+      matched_regular: matchedRegular.slice(0, 6),
+      cabin_only: cabinOnly.slice(0, 3),
+      total_regular_tents: totalRegularTents,
+    };
+  }
+
+  if (totalRegularTents > 0 || otherPrivate.length > 0) {
+    const parts = [];
+    if (totalRegularTents > 0) parts.push(`散帳僅剩 ${totalRegularTents} 帳`);
+    if (otherPrivate.length > 0) parts.push(`另有 ${otherPrivate.slice(0, 2).map((x) => x.name).join("、")}`);
+    return {
+      status: "partial",
+      private_kind: null,
+      status_label: "剩餘帳數不足",
+      summary: `${parts.join("；")}（少於需求的 ${tents} 帳）`,
+      open_horizon: openHorizon,
+      matched_private: otherPrivate.slice(0, 4),
+      matched_buyout: [],
+      matched_regular: matchedRegular.slice(0, 4),
+      cabin_only: cabinOnly.slice(0, 3),
+      total_regular_tents: totalRegularTents,
+    };
+  }
+
+  if (cabinOnly.length > 0) {
+    return {
+      status: "partial",
+      private_kind: null,
+      status_label: "僅剩露營屋／住宿",
+      summary: `自搭帳已滿，僅剩：${cabinOnly.slice(0, 2).map((c) => `${c.name}(${c.remaining})`).join("、")}`,
+      open_horizon: openHorizon,
+      matched_private: [],
+      matched_buyout: [],
+      matched_regular: [],
+      cabin_only: cabinOnly.slice(0, 4),
+      total_regular_tents: 0,
+    };
+  }
+
+  return {
+    status: "full",
+    private_kind: null,
+    status_label: "該日期已滿",
+    summary: note || "所選日期目前無可訂營位",
+    open_horizon: openHorizon,
+    matched_private: [],
+    matched_buyout: [],
+    matched_regular: [],
+    cabin_only: [],
+    total_regular_tents: 0,
+  };
+}
+
+async function cachedUpstream(cacheKey, ttlSeconds, fetcher) {
+  let cache = null;
+  let reqKey = null;
+  try {
+    if (typeof caches !== "undefined" && caches.default) {
+      cache = caches.default;
+      reqKey = new Request(`https://camp-avail-cache.internal/${encodeURIComponent(cacheKey)}`);
+      const hit = await cache.match(reqKey);
+      if (hit) {
+        return await hit.json();
+      }
+    }
+  } catch (_) {}
+
+  const data = await fetcher();
+  try {
+    if (cache && reqKey && data && !data._noCache) {
+      await cache.put(
+        reqKey,
+        new Response(JSON.stringify(data), {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": `public, max-age=${ttlSeconds}`,
+          },
+        })
+      );
+    }
+  } catch (_) {}
+  return data;
+}
+
+async function checkIcampingAvailability(storeCode, nightDates, opts) {
+  const payload = await cachedUpstream(`icamping:${storeCode}`, 180, async () => {
+    const resp = await fetch(
+      `${ICAMPING_GUEST_API_BASE}/case_index/store_cal_list?key=${ICAMPING_GUEST_API_KEY}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Referer: "https://m.icamping.app/",
+          Origin: "https://m.icamping.app",
+          "User-Agent": AVAIL_UA,
+        },
+        body: JSON.stringify({ store_name: storeCode }),
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+    if (!resp.ok) throw new Error(`iCamping HTTP ${resp.status}`);
+    const json = await resp.json();
+    const cmap = typeof json.case_index_map === "string"
+      ? JSON.parse(json.case_index_map || "{}")
+      : json.case_index_map || {};
+    const keys = Object.keys(cmap).sort();
+    return { cmap, maxDate: keys.length ? keys[keys.length - 1] : null };
+  });
+
+  const { cmap, maxDate } = payload;
+  const missingNight = nightDates.find((d) => !Array.isArray(cmap[d]));
+  if (missingNight) {
+    if (!maxDate || missingNight > maxDate) {
+      return {
+        ...evaluateAvailability([], { ...opts, forceStatus: "not_open", openHorizon: maxDate }),
+        source_platform: "愛露營即時查詢",
+        deep_link: `https://m.icamping.app/store/${storeCode}`,
+      };
+    }
+    return {
+      ...evaluateAvailability([], { ...opts, openHorizon: maxDate, note: `${missingNight} 休園或未開放` }),
+      source_platform: "愛露營即時查詢",
+      deep_link: `https://m.icamping.app/store/${storeCode}`,
+    };
+  }
+
+  // Intersect zone availability across all nights (min remaining, max sold)
+  const zoneMap = new Map();
+  for (let i = 0; i < nightDates.length; i++) {
+    const dayZones = cmap[nightDates[i]] || [];
+    const seen = new Set();
+    for (const z of dayZones) {
+      const name = String(z.name || "").trim();
+      if (!name) continue;
+      const cap = Number(z.cap || 0);
+      const sold = Number(z.sold || 0);
+      const rem = Math.max(0, cap - sold);
+      seen.add(name);
+      if (i === 0) {
+        zoneMap.set(name, { name, cap, sold, remaining: rem, minOrder: 1, price: null, isPackageApi: false });
+      } else if (zoneMap.has(name)) {
+        const cur = zoneMap.get(name);
+        cur.remaining = Math.min(cur.remaining, rem);
+        cur.sold = Math.max(cur.sold, sold);
+        cur.cap = Math.min(cur.cap, cap);
+      }
+    }
+    if (i > 0) {
+      for (const [k, v] of zoneMap.entries()) {
+        if (!seen.has(k)) v.remaining = 0;
+      }
+    }
+  }
+
+  return {
+    ...evaluateAvailability(Array.from(zoneMap.values()), { ...opts, openHorizon: maxDate }),
+    source_platform: "愛露營即時查詢",
+    deep_link: `https://m.icamping.app/store/${storeCode}`,
+  };
+}
+
+async function checkEasycampAvailability(storeId, nightDates, opts) {
+  const checkin = nightDates[0];
+  const lastNight = nightDates[nightDates.length - 1];
+  const deepLink = `https://www.easycamp.com.tw/store/store_reservation/${storeId}/${checkin}`;
+
+  const data = await cachedUpstream(`easycamp:${storeId}:${checkin}:${lastNight}`, 180, async () => {
+    const form = new URLSearchParams({ start_date: checkin, end_date: lastNight, store_id: storeId }).toString();
+    const hdrs = {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "X-Requested-With": "XMLHttpRequest",
+      Referer: deepLink,
+      "User-Agent": AVAIL_UA,
+    };
+    const [rItems, rPkg] = await Promise.all([
+      fetch("https://www.easycamp.com.tw/ajax_store/items_online", {
+        method: "POST",
+        headers: hdrs,
+        body: form,
+        signal: AbortSignal.timeout(10000),
+      }),
+      fetch("https://www.easycamp.com.tw/ajax_store/query_camp_package_area", {
+        method: "POST",
+        headers: hdrs,
+        body: form,
+        signal: AbortSignal.timeout(10000),
+      }),
+    ]);
+    const jItems = rItems.ok ? await rItems.json().catch(() => ({})) : {};
+    const jPkg = rPkg.ok ? await rPkg.json().catch(() => ({})) : {};
+    const items = Array.isArray(jItems?.data) ? jItems.data : [];
+    const pkgs = Array.isArray(jPkg?.data) ? jPkg.data : [];
+
+    let stockInfo = null;
+    if (items.length === 0 && pkgs.length === 0) {
+      const rStock = await fetch("https://www.easycamp.com.tw/ajax_store/daily_stocks_query", {
+        method: "POST",
+        headers: hdrs,
+        body: form,
+        signal: AbortSignal.timeout(8000),
+      }).catch(() => null);
+      if (rStock && rStock.ok) {
+        stockInfo = await rStock.json().catch(() => null);
+      }
+    }
+    return { items, pkgs, stockInfo };
+  });
+
+  const zones = [];
+  for (const it of data.items || []) {
+    const stock = Number(it.stock || 0);
+    if (stock <= 0) continue;
+    zones.push({
+      name: String(it.Item_Name || "").trim(),
+      remaining: stock,
+      cap: null,
+      sold: null,
+      minOrder: Number(it.min_order || 1),
+      price: Number(it.attr_total_price || it.Retail_Price || 0) || null,
+      isPackageApi: false,
+    });
+  }
+  for (const pk of data.pkgs || []) {
+    const stock = Number(pk.stock || 0);
+    if (stock <= 0) continue;
+    zones.push({
+      name: String(pk.Item_Name || "").trim(),
+      remaining: stock,
+      cap: null,
+      sold: null,
+      minOrder: Number(pk.min_order || 1),
+      price: Number(pk.attr_total_price || pk.Retail_Price || 0) || null,
+      isPackageApi: true,
+    });
+  }
+
+  let forceStatus = null;
+  let note = "";
+  if (zones.length === 0 && data.stockInfo) {
+    const dayMap = data.stockInfo.data && typeof data.stockInfo.data === "object" ? data.stockInfo.data : {};
+    const hasOpenDay = nightDates.every((d) => dayMap[d] && Number(dayMap[d].Counts || 0) > 0);
+    if (!hasOpenDay) {
+      forceStatus = "not_open";
+      note = "露營樂該日期尚未開放或休園";
+    }
+  }
+
+  return {
+    ...evaluateAvailability(zones, { ...opts, forceStatus, note }),
+    source_platform: "露營樂即時查詢",
+    deep_link: deepLink,
+  };
+}
+
+async function checkHappycamperAvailability(slug, nightDates, opts) {
+  const checkin = nightDates[0];
+  const lastNight = nightDates[nightDates.length - 1];
+  const deepLink = `https://www.happycamper.tw/${slug}`;
+
+  const data = await cachedUpstream(`happycamper:${slug}:${checkin}:${lastNight}`, 180, async () => {
+    const url = `https://www.happycamper.tw/api/client/${encodeURIComponent(slug)}/service/date?start=${checkin}&end=${lastNight}`;
+    const resp = await fetch(url, {
+      headers: { "User-Agent": AVAIL_UA, Referer: deepLink },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!resp.ok) throw new Error(`Happycamper HTTP ${resp.status}`);
+    return await resp.json();
+  });
+
+  const dayByDate = new Map();
+  for (const week of Array.isArray(data?.Data) ? data.Data : []) {
+    for (const cell of Array.isArray(week) ? week : []) {
+      const dt = cell?.date?.date;
+      if (dt) dayByDate.set(dt, cell.date);
+    }
+  }
+
+  const missing = nightDates.find((d) => !dayByDate.has(d) || !dayByDate.get(d).status || dayByDate.get(d).stopService);
+  if (missing) {
+    const rec = dayByDate.get(missing);
+    const forceStatus = !rec ? "not_open" : "full";
+    return {
+      ...evaluateAvailability([], {
+        ...opts,
+        forceStatus,
+        note: !rec ? "開心露營該日期尚未開放" : `${missing} 未開放或休園`,
+      }),
+      source_platform: "開心露營即時查詢",
+      deep_link: deepLink,
+    };
+  }
+
+  const zoneMap = new Map();
+  for (let i = 0; i < nightDates.length; i++) {
+    const invs = dayByDate.get(nightDates[i])?.inventories || [];
+    const seen = new Set();
+    for (const inv of invs) {
+      const id = String(inv.campID || inv.name);
+      const qty = Number(inv.quantity || 0);
+      seen.add(id);
+      if (i === 0) {
+        zoneMap.set(id, {
+          name: String(inv.name || "").trim(),
+          remaining: qty,
+          cap: null,
+          sold: null,
+          minOrder: Number(inv.minQua || 1),
+          price: Number(inv.price || 0) || null,
+          isPackageApi: Boolean(dayByDate.get(nightDates[i])?.reserveAll),
+        });
+      } else if (zoneMap.has(id)) {
+        zoneMap.get(id).remaining = Math.min(zoneMap.get(id).remaining, qty);
+      }
+    }
+    if (i > 0) {
+      for (const [k, v] of zoneMap.entries()) {
+        if (!seen.has(k)) v.remaining = 0;
+      }
+    }
+  }
+
+  return {
+    ...evaluateAvailability(Array.from(zoneMap.values()), opts),
+    source_platform: "開心露營即時查詢",
+    deep_link: deepLink,
+  };
+}
+
+async function checkPhpCampCalendar(host, nightDates, opts) {
+  const checkin = nightDates[0];
+  const nights = nightDates.length;
+  const deepLink = `https://${host}/camp/campOrder.php?date=${checkin}`;
+
+  const html = await cachedUpstream(`phpcal:${host}:${checkin}:${nights}`, 180, async () => {
+    const url = `https://${host}/camp/camp_ajax.php?act=show_camporder_area&order_date=${checkin}&day_num=${nights}`;
+    const resp = await fetch(url, {
+      headers: { "User-Agent": AVAIL_UA, Referer: deepLink },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!resp.ok) throw new Error(`PHP Calendar HTTP ${resp.status}`);
+    return { text: await resp.text() };
+  });
+
+  const rawHtml = String(html?.text || "");
+  const zones = [];
+  // Each zone block has <h6>Zone Name</h6> ... <select name="camp_num_..."><option value="1">...
+  const blocks = rawHtml.split(/<h6>/i).slice(1);
+  for (const blk of blocks) {
+    const nameMatch = blk.match(/^([\s\S]*?)<\/h6>/i);
+    if (!nameMatch) continue;
+    const name = decodeHtmlEntities(nameMatch[1].replace(/<[^>]+>/g, " "));
+    const selMatch = blk.match(/<select[^>]+name=["']camp_num_[^"']+["'][^>]*>([\s\S]*?)<\/select>/i);
+    if (!selMatch) continue;
+    const optsNums = Array.from(selMatch[1].matchAll(/<option[^>]+value=["'](\d+)["']/gi))
+      .map((m) => Number(m[1]))
+      .filter((n) => n > 0);
+    if (!optsNums.length) continue;
+    const maxQty = Math.max(...optsNums);
+    const minQty = Math.min(...optsNums);
+    const priceMatch = blk.match(/<span>\s*\$?\s*([\d,]+)\s*<\/span>/i);
+    const price = priceMatch ? Number(priceMatch[1].replace(/,/g, "")) : null;
+    zones.push({
+      name,
+      remaining: maxQty,
+      cap: null,
+      sold: null,
+      minOrder: minQty,
+      price,
+      isPackageApi: false,
+    });
+  }
+
+  let forceStatus = null;
+  let note = "";
+  if (zones.length === 0) {
+    // Check if date is more than 120 days from today -> likely not yet open
+    const diffDays = (Date.parse(checkin) - Date.now()) / 86400000;
+    if (diffDays > 125) {
+      forceStatus = "not_open";
+      note = "官網目前可能尚未開放此遠期日期";
+    }
+  }
+
+  return {
+    ...evaluateAvailability(zones, { ...opts, forceStatus, note }),
+    source_platform: "營區官網即時查詢",
+    deep_link: deepLink,
+  };
+}
+
+async function checkSingleCampAvailability(camp, nightDates, opts) {
+  const id = String(camp?.id || "").trim();
+  const urlStr = String(camp?.booking_url || "").trim();
+  if (!id) return null;
+
+  if (!urlStr || urlStr.startsWith("tel:")) {
+    return {
+      id,
+      status: "manual",
+      status_label: "需電話／私訊確認",
+      summary: "此營區未提供線上即時空位系統，請直接聯繫營主確認",
+      source_platform: camp?.booking_platform || "手動確認",
+      deep_link: urlStr || "",
+    };
+  }
+
+  let u;
+  try {
+    u = new URL(urlStr);
+  } catch {
+    return {
+      id,
+      status: "manual",
+      status_label: "需手動確認",
+      summary: "請直接開啟營地連結確認空位",
+      source_platform: camp?.booking_platform || "手動確認",
+      deep_link: urlStr,
+    };
+  }
+
+  const host = u.hostname.toLowerCase();
+  try {
+    // 1. iCamping (愛露營)
+    if (host === "m.icamping.app" || host === "icamping.app") {
+      const m = u.pathname.match(/\/store\/([a-zA-Z0-9_-]+)/);
+      if (m) {
+        const res = await checkIcampingAvailability(m[1], nightDates, opts);
+        return { id, ...res };
+      }
+    }
+
+    // 2. EasyCamp (露營樂)
+    if (host === "www.easycamp.com.tw" || host === "easycamp.com.tw") {
+      const m = u.pathname.match(/Store_(\d+)\.html/i) || u.pathname.match(/\/store\/(?:camp_stock|store_reservation)\/(\d+)/i);
+      if (m) {
+        const res = await checkEasycampAvailability(m[1], nightDates, opts);
+        return { id, ...res };
+      }
+    }
+
+    // 3. Happycamper (開心露營)
+    if (host === "www.happycamper.tw" || host === "happycamper.tw") {
+      const m = u.pathname.match(/^\/([a-zA-Z0-9_-]+)\/?$/);
+      if (m) {
+        const res = await checkHappycamperAvailability(m[1], nightDates, opts);
+        return { id, ...res };
+      }
+    }
+
+    // 4. Allowlisted Official PHP Calendars (戈巴侖 / 水秀 / 起初)
+    if (PHP_CALENDAR_HOSTS.has(host)) {
+      const canonHost = host.startsWith("www.") ? host : `www.${host}`;
+      const res = await checkPhpCampCalendar(canonHost, nightDates, opts);
+      return { id, ...res };
+    }
+  } catch (err) {
+    return {
+      id,
+      status: "error",
+      status_label: "平台暫時無回應",
+      summary: `即時連線查詢逾時或受限，請點連結手動確認（${err instanceof Error ? err.message : "連線異常"}）`,
+      source_platform: camp?.booking_platform || host,
+      deep_link: urlStr,
+    };
+  }
+
+  return {
+    id,
+    status: "manual",
+    status_label: "需向營主確認",
+    summary: "此營區為粉專／Line 或獨立官網預約，無公開自動查位介面",
+    source_platform: camp?.booking_platform || host,
+    deep_link: urlStr,
+  };
+}
+
+async function handleAvailabilityCheck(request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(request, { ok: false, error: "請求格式錯誤（需要 JSON）。" }, 400);
+  }
+
+  const checkin = String(body?.checkin || "").trim();
+  const nights = Math.min(7, Math.max(1, parseInt(body?.nights, 10) || 1));
+  const tents = Math.min(30, Math.max(1, parseInt(body?.tents, 10) || 1));
+  const privateFirst = body?.privateFirst !== false;
+  const nightDates = buildNightDates(checkin, nights);
+
+  if (!nightDates) {
+    return jsonResponse(request, { ok: false, error: "請選擇正確的預計入住日期（YYYY-MM-DD）。" }, 400);
+  }
+
+  const camps = Array.isArray(body?.camps) ? body.camps.slice(0, 8) : [];
+  if (!camps.length) {
+    return jsonResponse(request, { ok: false, error: "未提供欲查詢的營地清單。" }, 400);
+  }
+
+  const results = await Promise.all(
+    camps.map((c) => checkSingleCampAvailability(c, nightDates, { tents, privateFirst }))
+  );
+
+  return jsonResponse(
+    request,
+    {
+      ok: true,
+      checkin,
+      nights,
+      night_dates: nightDates,
+      tents,
+      private_first: privateFirst,
+      checked_at: new Date().toISOString(),
+      results: results.filter(Boolean),
+    },
+    200
+  );
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -940,6 +1674,10 @@ export default {
 
       if (request.method === "POST" && path === "/api/verify") {
         return await handleVerify(request);
+      }
+
+      if (request.method === "POST" && path === "/api/availability") {
+        return await handleAvailabilityCheck(request);
       }
 
       if (request.method === "GET" && path === "/api/requests") {

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261220-1245" />
+  <link rel="stylesheet" href="styles.css?v=20261220-1315" />
 </head>
 <body>
   <header class="site-header">
@@ -63,6 +63,67 @@
   <main class="main-wrap">
     <!-- VIEW 1: CATALOG -->
     <section id="view-catalog" class="view-panel active">
+      <!-- LIVE AVAILABILITY FINDER -->
+      <div class="avail-panel" id="availability-panel">
+        <div class="avail-panel-head">
+          <div>
+            <h2 class="avail-panel-title">📅 即時查空位（自動連線訂位網站・包區優先）</h2>
+            <p class="avail-panel-sub">填入預計露營日期與帳數，系統自動即時查詢 <strong>愛露營・露營樂・開心露營・官網日曆</strong> 剩餘包區與帳位；FB／Line／電話營區則提供一鍵複製問位訊息。</p>
+          </div>
+          <div class="avail-quick-dates" id="avail-quick-dates" aria-label="快速選擇週末"></div>
+        </div>
+
+        <form class="avail-controls" id="avail-form">
+          <label class="avail-field">
+            <span>預計入住日期</span>
+            <input type="date" id="avail-date" required />
+          </label>
+          <label class="avail-field">
+            <span>露營天數</span>
+            <select id="avail-nights">
+              <option value="1" selected>2 天 1 夜（1 晚）</option>
+              <option value="2">3 天 2 夜（2 晚）</option>
+              <option value="3">4 天 3 夜（3 晚）</option>
+              <option value="4">5 天 4 夜（4 晚）</option>
+            </select>
+          </label>
+          <label class="avail-field">
+            <span>需求帳位數量</span>
+            <select id="avail-tents">
+              <option value="1">1 帳</option>
+              <option value="2">2 帳</option>
+              <option value="3" selected>3 帳</option>
+              <option value="4">4 帳</option>
+              <option value="5">5 帳</option>
+              <option value="6">6 帳</option>
+              <option value="8">8 帳</option>
+              <option value="10">10 帳</option>
+            </select>
+          </label>
+          <label class="avail-check-wrap" title="優先將有獨立包區或全空可包區的營地排在最前面">
+            <input type="checkbox" id="avail-private-first" checked />
+            <span>🏕️ 包區優先</span>
+          </label>
+          <div class="avail-btn-group">
+            <button type="submit" class="btn btn-primary btn-sm" id="avail-search-btn">
+              🔍 連線查空位
+            </button>
+            <button type="button" class="btn btn-sm" id="avail-clear-btn" style="display:none;">
+              清除查位結果
+            </button>
+          </div>
+        </form>
+
+        <div class="avail-progress-wrap" id="avail-progress-wrap" style="display:none;">
+          <div class="avail-progress-track">
+            <div class="avail-progress-fill" id="avail-progress-fill" style="width:0%"></div>
+          </div>
+          <span class="avail-progress-text" id="avail-progress-text">準備連線查詢中...</span>
+        </div>
+
+        <div class="avail-summary-bar" id="avail-summary-bar" style="display:none;"></div>
+      </div>
+
       <div class="toolbar">
         <div class="toolbar-row">
           <div class="search-box">
@@ -205,7 +266,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/camps.js?v=20261220-1245"></script>
-  <script src="app.js?v=20261220-1245"></script>
+  <script src="data/camps.js?v=20261220-1315"></script>
+  <script src="app.js?v=20261220-1315"></script>
 </body>
 </html>
