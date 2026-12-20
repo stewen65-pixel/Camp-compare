@@ -477,7 +477,7 @@
                 ${ratingBadge}
                 ${statusAlertBadge(c)}
               </div>
-              <div class="media-toggle" onclick="event.stopPropagation()">
+              <div class="media-toggle">
                 <button type="button" class="${media.mode === "photo" ? "active" : ""}" data-media-switch="${esc(c.id)}|photo">實景</button>
                 <button type="button" class="${media.mode === "svg" ? "active" : ""}" data-media-switch="${esc(c.id)}|svg">地形卡</button>
               </div>
@@ -1180,6 +1180,7 @@
         renderCatalog();
         return;
       }
+      if (e.target.closest(".media-toggle")) return;
       const lbEl = e.target.closest("[data-open-lightbox]");
       if (lbEl) {
         openLightbox(lbEl.dataset.openLightbox);
