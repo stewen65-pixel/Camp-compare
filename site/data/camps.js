@@ -5,84 +5,11 @@ window.CAMP_DATA = {
     "total": 39,
     "source_sheet_id": "1zfgW9vcMAW5rUUidU0mtKTyRgnfBrYDpi7frT2n4uaY",
     "data_note": "已由原 Google Sheet 39 筆候選營地逐筆查證訂位連結、開放規則、營區公告守則與實景照片（含修正舊版愛露營／露營樂代碼）",
-    "total_photos": 198
+    "total_photos": 193
   },
   "camps": [
     {
       "order": 1,
-      "id": "mushangjing-camp",
-      "name": "目上景露營區",
-      "county": "苗栗縣",
-      "district": "泰安鄉",
-      "address": "苗栗縣泰安鄉大興村5鄰（導航搜尋「苗栗泰安目上景露營區」）",
-      "elevation_m": 800,
-      "status": "營業中",
-      "status_code": "active",
-      "rating": "4.6★（516+ 則評論）",
-      "feature_tags": [
-        "有展望",
-        "獨立包區",
-        "櫻花",
-        "螢火蟲",
-        "階梯狀",
-        "定時開放",
-        "需搶位"
-      ],
-      "feature_summary": "泰安大興村厚實地毯草皮與雲海夕陽大景，7 小區少帳規劃（含 B2 雨棚與 C3 兩帳包區），四季賞雲海／櫻花／螢火蟲。",
-      "tree_landscape": "面向開闊山谷的無遮蔽大景，秋冬常現雲海與夕陽、夜晚無光害可賞滿天星空；春季有山櫻與香水櫻飄櫻花雨，4–5 月為螢火蟲季。因草皮開闊少高大樹蔭，夏季白天較曝曬。",
-      "terrain_layout": "樹枝狀階梯式分區，共 B1、B2、C1、C2、C3、C5、C6 等 7 個小區（約 33 帳），每區 1–9 帳且皆有獨立衛浴；其中 C3 為 2 帳獨立包區、C6 為 4 帳小區。",
-      "ground_surface": "全區以營主用心維護的厚實地毯草皮聞名（帳篷／客廳帳／天幕下皆須鋪設營區提供之護草墊）；僅 B2 區提供 7 帳雨棚營位。",
-      "parking_mode": "草皮全面禁止車輛進入：B 區（B1／B2）採人車分離停停車場並以推車搬運裝備；C 區車可停於營位旁車位（拖車、露營車與車頂帳不可開上草皮）。",
-      "is_car_separated": true,
-      "has_private_zones": true,
-      "is_hard_to_book": true,
-      "timed_release": true,
-      "timed_release_rule": "每月透過官方 LINE（@uke3802i）公告當月／下月線上報名表單開放訂位，熱門季節常需提前數月卡位。",
-      "booking_difficulty": "🔥 需搶位",
-      "booking_difficulty_code": "hot",
-      "recommended_zones": "B2 區（雨棚 7 帳＋草地 2 帳，看雲海制高點，車停停車場推車搬運）；C3 區（2 帳獨立包區，NT$2,400／區）；C6 區（4 帳小區高隱密感）；C5 區（7 帳，鄰近冰箱與飲水機）；C1 區（5 帳，星空與雲海視野佳）。",
-      "price_min": 1000,
-      "price_max": 1200,
-      "price_short": "NT$1,000–1,200／帳",
-      "price_detail": "假日（週六）B1、B2 草地／雨棚、C1、C2、C5、C6 皆為 NT$1,200／帳；C3 兩帳包區 NT$2,400／區（均攤 NT$1,200／帳）；平日約 NT$1,000／帳（實際以每月訂位表單公告為準）。一車一帳，訪客或多一車酌收停車費。",
-      "night_camp_price": "夜衝規則與費用未於公開表單固定標示，請透過 LINE（@uke3802i）或電洽營主確認。",
-      "large_tent_note": "B2 雨棚尺寸約 300×350×300cm，一般 4–6 人帳可放但大型客廳帳建議先確認；營規提醒草地區請勿使用大型天幕、斟酌使用客廳帳，且營主會依帳數預先擺放護草墊位置。",
-      "booking_platform": "FB／Line私訊",
-      "booking_method": "加入官方 LINE（@uke3802i）查看每月開放的線上訂位表單，或電洽 0920-464-715（黃媽媽）詢問。",
-      "booking_url": "https://line.me/R/ti/p/@uke3802i",
-      "booking_contact": "官方 LINE：@uke3802i｜電話：0920-464-715（營主黃媽媽，聽力較弱通話請大聲清晰）",
-      "booking_guide": "未上架愛露營／露營樂平台；原舊粉專（hpy1007）曾停用，現以官方 LINE（@uke3802i）公告每月線上報名表單為主。訂位前須勾選同意營規，表單標示訂位後不可自行取消；全區僅約 33 帳、每區少帳非常搶手，秋冬雲海季與連假建議提早數月關注開放公告。",
-      "checkin_checkout": "一般假日 09:00 後進場、翌日 14:00 前拔營；連續假日 13:00 後進場、13:00 前拔營。",
-      "quiet_hours": "22:00–隔日 07:00 為安靜管制時段，浴室熱水雖 24 小時供應但請於 23:00 前盥洗完畢。",
-      "pet_policy": "寵物友善，可攜帶毛孩（草皮厚實平整很受毛孩家庭好評），須全程繫牽繩並隨手清理排泄物。",
-      "facilities": "每區皆有獨立乾淨衛浴（24 小時穩定熱水，附洗髮精、沐浴乳、吹風機、衛生紙、洗碗精）；B2 與 C5 旁設有大冰箱與飲水機；各區備有護草墊、水槽電源及分類垃圾／廚餘桶。",
-      "camp_rules": "1. 帳篷／客廳帳下必鋪護草墊，禁在草皮上曬地墊、禁車輛駛入草皮（卸貨不發動引擎）。2. 烤肉架須離地 30cm 以上並隔熱，禁將熱鍋／熱湯倒於草皮。3. 禁用冷氣、電磁爐、電暖爐、電鍋、烘被機、電熱水瓶等高耗電電器。4. 禁菸（請至入口處）、禁卡拉OK、麻將、煙火與仙女棒；營區斜坡請勿奔跑攀爬。",
-      "rules_url": "https://outdoors.tw/taian-mushangjing-camping-area/",
-      "road_access": "由台 3 線轉進泰安大興村方向上山，整體柏油路況良好、低底盤車可進出，唯最後一小段較陡且部分路段須會車；距全聯大湖店補給約 20 分鐘、虎山溫泉約 18 分鐘。",
-      "intro_url": "https://www.facebook.com/p/%E7%9B%AE%E4%B8%8A%E6%99%AF%E9%9C%B2%E7%87%9F%E5%8D%80-61573803157725/",
-      "user_pros": "雲海大景，廁所乾淨，草皮維護得很好，營主用心經營",
-      "user_cons": "夏天較曝曬無遮蔽",
-      "notes": "推薦人（安娜貝爾）回饋：雲海大景、厚實草皮維護極佳、廁所乾淨且營主用心經營，但夏天較曝曬無遮蔽（建議攜帶遮陽天幕或挑選 B2 雨棚區，並注意夏季防蚊與小黑蚊）。B 區制高點看景最佳但需推車搬裝備，裝備多者推薦選 C 區（可車停營位旁）。",
-      "region_label": "苗栗・泰安鄉",
-      "elevation_band": "中高海拔（800m）",
-      "recommended_by": "安娜貝爾",
-      "map_url": "https://www.google.com/maps/search/?api=1&query=%E8%8B%97%E6%A0%97%E6%B3%B0%E5%AE%89%E7%9B%AE%E4%B8%8A%E6%99%AF%E9%9C%B2%E7%87%9F%E5%8D%80",
-      "images": {
-        "photo": "images/mushangjing-camp_site.jpg",
-        "photos": [
-          "images/mushangjing-camp_site.jpg",
-          "images/mushangjing-camp_site_2.jpg",
-          "images/mushangjing-camp_site_3.jpg",
-          "images/mushangjing-camp_site_4.jpg",
-          "images/mushangjing-camp_site_5.jpg"
-        ],
-        "has_real_photo": true,
-        "info_svg": "images/mushangjing-camp_info.svg",
-        "official_photo_url": ""
-      }
-    },
-    {
-      "order": 2,
       "id": "qingjing-farm",
       "name": "清景農場（肖楠美地）",
       "county": "苗栗",
@@ -151,7 +78,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 3,
+      "order": 2,
       "id": "aluba-camping",
       "name": "啊-露吧 Camping 聖地",
       "county": "苗栗",
@@ -222,7 +149,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 4,
+      "order": 3,
       "id": "chuyunshan-tengyun",
       "name": "出雲山騰雲營地",
       "county": "台中",
@@ -293,7 +220,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 5,
+      "order": 4,
       "id": "niuping-spring",
       "name": "牛坪之春露營區",
       "county": "台中",
@@ -362,7 +289,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 6,
+      "order": 5,
       "id": "fengying-shanlin",
       "name": "楓櫻杉林露營區",
       "county": "新竹",
@@ -434,7 +361,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 7,
+      "order": 6,
       "id": "rola-pine",
       "name": "蘿菈松靜露營區",
       "county": "苗栗",
@@ -505,7 +432,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 8,
+      "order": 7,
       "id": "big-bear-daddy",
       "name": "熊老大露營區",
       "county": "桃園",
@@ -576,7 +503,7 @@ window.CAMP_DATA = {
       "booking_release_rule": "開心露營系統採定期滾動開放未來檔期（建議提前 2–3 個月鎖定系統月曆開放日下訂，免註冊即可預約）。"
     },
     {
-      "order": 9,
+      "order": 8,
       "id": "songmuqing",
       "name": "松木青露營區",
       "county": "新竹",
@@ -644,7 +571,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 10,
+      "order": 9,
       "id": "meishu-camp",
       "name": "美樹營地",
       "county": "新竹",
@@ -714,7 +641,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 11,
+      "order": 10,
       "id": "papa-story",
       "name": "阿爸的故事露營區",
       "county": "桃園",
@@ -784,7 +711,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 12,
+      "order": 11,
       "id": "xiuluan-maple",
       "name": "秀巒楓香林露營區",
       "county": "新竹",
@@ -854,7 +781,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 13,
+      "order": 12,
       "id": "meifuan-camp",
       "name": "美富安露營區",
       "county": "苗栗",
@@ -925,7 +852,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 14,
+      "order": 13,
       "id": "tuanyuan-camp",
       "name": "團圓露營區",
       "county": "新竹",
@@ -998,7 +925,7 @@ window.CAMP_DATA = {
       "booking_release_rule": "採分期公告開放制（通常每季／每半年於官方 FB 粉專與 Line 公告開放時段，連假與旺季開放即秒殺）。"
     },
     {
-      "order": 15,
+      "order": 14,
       "id": "mingqiao-cedar",
       "name": "明巧肖楠森林浴",
       "county": "新竹",
@@ -1067,7 +994,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 16,
+      "order": 15,
       "id": "evergreen-glamping",
       "name": "夏綠地露營區",
       "county": "苗栗",
@@ -1136,7 +1063,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 17,
+      "order": 16,
       "id": "lilenci-park",
       "name": "裡冷溪探索園區",
       "county": "台中",
@@ -1207,7 +1134,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 18,
+      "order": 17,
       "id": "songzi-camp",
       "name": "松滋露營區",
       "county": "台中",
@@ -1277,7 +1204,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 19,
+      "order": 18,
       "id": "no9-forest",
       "name": "九號森霖露營區",
       "county": "南投",
@@ -1348,7 +1275,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 20,
+      "order": 19,
       "id": "shuixiu-farm",
       "name": "水秀休閒農場",
       "county": "南投",
@@ -1418,7 +1345,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 21,
+      "order": 20,
       "id": "shixiuwan-pine",
       "name": "石秀灣五葉松露營區",
       "county": "桃園",
@@ -1488,7 +1415,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 22,
+      "order": 21,
       "id": "bigaixi-eco",
       "name": "比該溪生態露營區",
       "county": "桃園",
@@ -1562,7 +1489,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 23,
+      "order": 22,
       "id": "greenfield-pinglin",
       "name": "綠野山林露營區（原成家營地）",
       "county": "新北",
@@ -1632,7 +1559,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 24,
+      "order": 23,
       "id": "yupas-camp",
       "name": "尤巴士露營區",
       "county": "新竹",
@@ -1704,7 +1631,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 25,
+      "order": 24,
       "id": "shanlan-camp",
       "name": "杉嵐營地",
       "county": "新竹",
@@ -1777,7 +1704,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 26,
+      "order": 25,
       "id": "fuyun-shanlin",
       "name": "浮雲杉林露營區",
       "county": "新竹",
@@ -1848,7 +1775,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 27,
+      "order": 26,
       "id": "bagun-shanlin",
       "name": "巴棍杉林露營區",
       "county": "新竹",
@@ -1920,7 +1847,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 28,
+      "order": 27,
       "id": "beidelaman-camp",
       "name": "北得拉曼露營區",
       "county": "新竹",
@@ -1994,7 +1921,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 29,
+      "order": 28,
       "id": "wujin-forest",
       "name": "霧津山林露營區",
       "county": "新竹",
@@ -2066,7 +1993,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 30,
+      "order": 29,
       "id": "shancai-camp",
       "name": "杉彩露營區",
       "county": "苗栗",
@@ -2138,7 +2065,7 @@ window.CAMP_DATA = {
       "booking_release_rule": "採定期公告開放梯次制（通常提前約半年於官方 FB 粉專公告開搶日期與時段），僅接受粉專私訊卡位。"
     },
     {
-      "order": 31,
+      "order": 30,
       "id": "shanmei-camp",
       "name": "杉美露營區",
       "county": "苗栗",
@@ -2212,7 +2139,7 @@ window.CAMP_DATA = {
       "booking_release_rule": "與十里杉同屬聯合營地，採粉專定期公告開放檔期（假日每人限訂 5 帳，須先同意置頂營規後私訊訂位）。"
     },
     {
-      "order": 32,
+      "order": 31,
       "id": "fengzhiyou-camp",
       "name": "豐之優露營區",
       "county": "苗栗",
@@ -2285,7 +2212,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 33,
+      "order": 32,
       "id": "shanlin-miracle",
       "name": "杉林奇蹟露營區",
       "county": "宜蘭",
@@ -2355,7 +2282,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 34,
+      "order": 33,
       "id": "genesis-create",
       "name": "起初休閒露營區",
       "county": "新竹",
@@ -2426,7 +2353,7 @@ window.CAMP_DATA = {
       "booking_release_rule": "每半年定期於官網「最新消息」公告開放梯次（上半年／下半年分波開搶）；每筆訂單限訂 3 帳，訂位後須 2 日內全額匯款。"
     },
     {
-      "order": 35,
+      "order": 34,
       "id": "henawan-camp",
       "name": "喝納灣露營區",
       "county": "苗栗",
@@ -2499,7 +2426,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 36,
+      "order": 35,
       "id": "fushan-daka",
       "name": "福山達卡露營區",
       "county": "新北",
@@ -2571,7 +2498,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 37,
+      "order": 36,
       "id": "muhegu-camp",
       "name": "木河谷露營區",
       "county": "桃園",
@@ -2643,7 +2570,7 @@ window.CAMP_DATA = {
       "booking_release_rule": ""
     },
     {
-      "order": 38,
+      "order": 37,
       "id": "kparung-700",
       "name": "戈巴侖露營區",
       "county": "新竹",
@@ -2715,7 +2642,7 @@ window.CAMP_DATA = {
       "booking_release_rule": "官網採分波段定期開放月曆訂位（實際開放月份與時間依官網「最新消息」公告為準），訂位後須 48 小時內全額匯款回報。"
     },
     {
-      "order": 39,
+      "order": 38,
       "id": "shilishan-camp",
       "name": "十里杉露營區",
       "county": "苗栗",
@@ -2789,7 +2716,7 @@ window.CAMP_DATA = {
       "booking_release_rule": "採分梯次定時開放制（須追蹤官方 FB 粉專置頂公告之開放日期與時間，第一時間私訊預訂）。"
     },
     {
-      "order": 40,
+      "order": 39,
       "id": "ao-cafe-bnb",
       "name": "青杉嶴 Ao Cafe & BnB",
       "county": "苗栗",
@@ -2862,5 +2789,5 @@ window.CAMP_DATA = {
     }
   ],
   "generated_at": "2026-12-21T16:16:31.923459+08:00",
-  "count": 40
+  "count": 39
 };

@@ -137,7 +137,7 @@
     return `前往訂位連結 ↗`;
   }
 
-  const IMG_VER = "20261221-1649";
+  const IMG_VER = "20261221-1651";
   function withImgVer(u) {
     if (!u || u.includes("?")) return u;
     return `${u}?v=${IMG_VER}`;
