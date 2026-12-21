@@ -719,8 +719,90 @@ def normalize_camp_record(raw, req_item, existing_ids):
     return record
 
 
+def pick_clean_scenic_with_gemini_vision(pool, max_photos=5):
+    """Use 1 free Gemini Vision call on a numbered contact sheet to reject portraits/souvenirs, food-only, and text/sign collages."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key or len(pool) <= 1:
+        return list(range(min(len(pool), max_photos)))
+    try:
+        import base64
+        import io
+        from PIL import Image, ImageDraw
+
+        TW, TH, LH = 240, 160, 24
+        cols = min(4, len(pool))
+        rows_n = (len(pool) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * TW, rows_n * (TH + LH)), (25, 25, 25))
+        draw = ImageDraw.Draw(sheet)
+        for i, item in enumerate(pool):
+            r, c = divmod(i, cols)
+            thumb = item["im"].copy()
+            thumb.thumbnail((TW - 4, TH - 4))
+            sheet.paste(thumb, (c * TW + (TW - thumb.width) // 2, r * (TH + LH) + (TH - thumb.height) // 2))
+            draw.rectangle([c * TW, r * (TH + LH) + TH, (c + 1) * TW - 1, (r + 1) * (TH + LH) - 1], fill=(35, 65, 48))
+            draw.text((c * TW + 6, r * (TH + LH) + TH + 5), f"#{i}", fill=(255, 255, 255))
+
+        buf = io.BytesIO()
+        sheet.save(buf, "JPEG", quality=78, optimize=True)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+        prompt = (
+            f"這是一張包含 0 到 {len(pool)-1} 編號的露營區候選照片聯絡表。"
+            f"請選出最多 {max_photos} 張最適合當作露營區官網實景展示的『純營地實景照』（草地、森林、帳篷、雲海、山景、溪流、營區設施等）。\n"
+            "【必須嚴格排除以下類型】：\n"
+            "1. 有明顯人臉、情侶／親子／家庭／團體看鏡頭擺拍的『生活紀念照』或人物特寫。\n"
+            "2. 只有食物、餐點、泡麵、烤肉、甜點、飲料的特寫照。\n"
+            "3. 道路指標／路牌拼圖、純文字公告海報、平面地圖、與營地無關的店面或寵物大特寫。\n"
+            "請把最開闊、最有代表性的純營地風景實景照排在第一位。\n"
+            '只回傳合法 JSON：{"selected": [0, 3, ...]}（若全不合格請回傳 []）。'
+        )
+        preferred = os.environ.get("GEMINI_MODEL", "gemini-4-helium").strip()
+        models = [preferred] + [m for m in ("gemini-4-helium", "gemini-3.5-flash-lite", "gemini-flash-lite-latest") if m != preferred]
+        for model in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            payload = {
+                "contents": [
+                    {
+                        "role": "user",
+                        "parts": [
+                            {"text": prompt},
+                            {"inlineData": {"mimeType": "image/jpeg", "data": b64}},
+                        ],
+                    }
+                ],
+                "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
+            }
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=45) as resp:
+                    res = json.loads(resp.read().decode("utf-8"))
+                parts = ((res.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+                txt = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                parsed = extract_json_object(txt)
+                sel = [int(x) for x in (parsed.get("selected") or []) if isinstance(x, (int, float)) or str(x).isdigit()]
+                clean_sel = []
+                for idx in sel:
+                    if 0 <= idx < len(pool) and idx not in clean_sel:
+                        clean_sel.append(idx)
+                print(f"  [vision] {model} filtered {len(pool)} candidates -> kept {clean_sel[:max_photos]}")
+                if clean_sel:
+                    return clean_sel[:max_photos]
+                return []
+            except Exception as e:
+                print(f"  [warn] Vision filter failed ({model}): {e}")
+                continue
+    except Exception as e:
+        print(f"  [warn] Vision filter skipped: {e}")
+    return list(range(min(len(pool), max_photos)))
+
+
 def download_multi_scenic_photos(candidates, cid, max_photos=5):
-    """Download up to max_photos clean, deduplicated scenic JPEGs into site/images/."""
+    """Download up to 12 deduplicated candidates, filter portraits/food via Gemini Vision, and save up to max_photos JPEGs."""
     try:
         import io
         from PIL import Image
@@ -738,16 +820,17 @@ def download_multi_scenic_photos(candidates, cid, max_photos=5):
         px = list(small.get_flattened_data()) if hasattr(small, "get_flattened_data") else list(small.getdata())
         return sum(1 for r, g, b in px if r > 235 and g > 235 and b > 235) / len(px) > 0.42
 
-    saved_rels, used_urls, hashes = [], [], []
-    # Spread across candidates if many (to avoid taking 5 consecutive pics from 1 section)
-    if len(candidates) > 18:
-        step = max(1, len(candidates) // 18)
+    pool_limit = max(12, max_photos * 2)
+    pool, hashes = [], []
+    # Spread across candidates if many (to cover diverse views across the article)
+    if len(candidates) > 24:
+        step = max(1, len(candidates) // 24)
         ordered = candidates[:3] + candidates[3::step] + [u for u in candidates[3:] if u not in candidates[3::step]]
     else:
         ordered = candidates
 
     for u in ordered:
-        if len(saved_rels) >= max_photos:
+        if len(pool) >= pool_limit:
             break
         try:
             headers = {"User-Agent": BROWSER_UA}
@@ -770,15 +853,27 @@ def download_multi_scenic_photos(candidates, cid, max_photos=5):
             hashes.append(ah)
             if im.width > 960:
                 im = im.resize((960, int(im.height * 960 / im.width)), Image.LANCZOS)
-            idx = len(saved_rels) + 1
-            fname = f"{cid}_site.jpg" if idx == 1 else f"{cid}_site_{idx}.jpg"
-            im.save(os.path.join(IMG_DIR, fname), "JPEG", quality=82, optimize=True)
-            saved_rels.append(f"images/{fname}")
-            used_urls.append(u)
+            pool.append({"im": im, "url": u})
         except Exception:
             continue
 
-    print(f"  [photos] Saved {len(saved_rels)}/{max_photos} scenic photo(s) for {cid}")
+    if not pool:
+        print(f"  [photos] Saved 0/{max_photos} scenic photo(s) for {cid}")
+        return [], []
+
+    chosen_indices = pick_clean_scenic_with_gemini_vision(pool, max_photos=max_photos)
+    if not chosen_indices:
+        chosen_indices = list(range(min(len(pool), max_photos)))
+
+    saved_rels, used_urls = [], []
+    for slot_idx, p_idx in enumerate(chosen_indices[:max_photos], start=1):
+        item = pool[p_idx]
+        fname = f"{cid}_site.jpg" if slot_idx == 1 else f"{cid}_site_{slot_idx}.jpg"
+        item["im"].save(os.path.join(IMG_DIR, fname), "JPEG", quality=82, optimize=True)
+        saved_rels.append(f"images/{fname}")
+        used_urls.append(item["url"])
+
+    print(f"  [photos] Saved {len(saved_rels)}/{max_photos} clean scenic photo(s) for {cid}")
     return saved_rels, used_urls
 
 
