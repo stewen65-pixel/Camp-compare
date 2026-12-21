@@ -130,7 +130,7 @@ def extract_name_from_fb_url(url):
         return ""
     try:
         path = urllib.parse.unquote(urllib.parse.urlparse(url).path)
-        m = re.search(r"/p/([^/]+?)(?:-\d+)?/?$", path)
+        m = re.search(r"/(?:p|pages)/([^/]+?)(?:-\d+)?(?:/\d+)?/?$", path)
         if m:
             return m.group(1).replace("-", " ").strip()
     except Exception:
