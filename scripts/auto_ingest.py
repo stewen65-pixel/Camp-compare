@@ -239,6 +239,78 @@ def fetch_page_text_and_images(url, max_text=3200):
     return text[:max_text], img_urls[:30]
 
 
+WP_CAMP_GUIDE_SITES = (
+    "https://outdoors.tw",
+    "https://tac0005.com",
+    "https://rm2brothers.cc",
+    "https://rvcamp.biz",
+)
+
+REGION_PREFIX_RE = re.compile(
+    r"^(?:台灣|台北|臺北|新北|桃園|新竹|苗栗|台中|臺中|南投|嘉義|台南|臺南|高雄|屏東|宜蘭|花蓮|台東|臺東|"
+    r"泰安|南庄|五峰|尖石|復興|大湖|獅潭|仁愛|魚池|信義|和平|大同|礁溪|坪林|關西|橫山|竹東|北埔|三義|卓蘭)+[縣市鄉鎮區]*"
+)
+CAMP_SUFFIX_RE = re.compile(r"(?:休閒|景觀|親子|森林系?|野溪|秘境)?(?:露營區|露營地|露營農場|露營莊園|營區|營地)$")
+
+
+def extract_core_camp_name(name):
+    s = re.sub(r"[【】\[\]()（）|｜\-—].*$", "", str(name or "")).strip()
+    s = re.sub(r"\s+", "", s)
+    core = REGION_PREFIX_RE.sub("", s)
+    core = CAMP_SUFFIX_RE.sub("", core).strip()
+    if len(core) >= 2:
+        return core
+    core2 = CAMP_SUFFIX_RE.sub("", s).strip()
+    return core2 if len(core2) >= 2 else s[:12]
+
+
+def search_tw_camp_wp_apis(core_name):
+    """Query public WordPress REST APIs of major Taiwan camping guide blogs (never blocked on GitHub Actions IPs)."""
+    if not core_name or len(core_name) < 2:
+        return [], []
+    excerpts, photo_urls = [], []
+    seen_imgs = set()
+    q = urllib.parse.quote(core_name)
+    for base in WP_CAMP_GUIDE_SITES:
+        try:
+            u = f"{base}/wp-json/wp/v2/posts?search={q}&per_page=3"
+            req = urllib.request.Request(u, headers={"User-Agent": BROWSER_UA, "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                posts = json.loads(resp.read(400000).decode("utf-8", errors="ignore"))
+            if not isinstance(posts, list):
+                continue
+            for p in posts:
+                title = re.sub(r"<[^>]+>", "", (p.get("title") or {}).get("rendered") or "").strip()
+                link = str(p.get("link") or "").strip()
+                raw_html = (p.get("content") or {}).get("rendered") or ""
+                # Must match core_name in title to avoid unrelated posts
+                if core_name not in title:
+                    continue
+                # Extract clean images from article HTML
+                for iu in re.findall(r'https?://[^\s"\'<>\\]+?\.(?:jpg|jpeg|png|webp)(?:\?[^\s"\'<>\\]*)?', raw_html, re.I):
+                    iu = iu.replace("\\/", "/").replace("&amp;", "&")
+                    low = iu.lower()
+                    if JUNK_IMG_RE.search(low) or any(
+                        k in low for k in ("avatar", "emoji", "logo", "icon", "150x150", "300x", "banner", "line.me")
+                    ):
+                        continue
+                    if iu not in seen_imgs:
+                        seen_imgs.add(iu)
+                        photo_urls.append(iu)
+                txt = re.sub(r"<(script|style|noscript|svg)[^>]*>[\s\S]*?</\1>", " ", raw_html, flags=re.I)
+                txt = re.sub(r"<[^>]+>", " ", txt)
+                txt = re.sub(r"&nbsp;|&#160;", " ", txt)
+                txt = re.sub(r"\s+", " ", txt).strip()
+                if len(txt) > 250:
+                    excerpts.append(f"【台灣露營攻略來源：{title} ({link})】\n{txt[:4500]}")
+                    break  # 1 best matching article per site
+        except Exception as e:
+            print(f"  [warn] WP API skipped ({base}): {e}")
+            continue
+    print(f"  [wp-api] core='{core_name}' -> matched_articles={len(excerpts)}, imgs={len(photo_urls)}")
+    return excerpts, photo_urls
+
+
 def gather_web_research(req_item):
     """Gather search snippets, full-text excerpts from top public guides, and scenic photo URLs."""
     raw_url = str(req_item.get("official_url") or "").strip()
@@ -251,7 +323,12 @@ def gather_web_research(req_item):
     region_hint = (req_item.get("region_hint") or "").strip()
     search_base = " ".join(p for p in [camp_hint, region_hint] if p).strip()
     search_base = re.sub(r"[|>].*$", "", search_base).strip()[:60]
+    core_name = extract_core_camp_name(camp_hint or extract_name_from_fb_url(raw_url))
 
+    # 1) Cloud-IP-safe Taiwan camping WP REST APIs (always works on GitHub Actions!)
+    wp_excerpts, wp_photos = search_tw_camp_wp_apis(core_name)
+
+    # 2) Supplementary DuckDuckGo HTML search (works when not rate-limited)
     r1 = search_ddg_tw(f"{search_base} 露營區", limit=8) if search_base else []
     r2 = search_ddg_tw(f"{search_base} 露營區 訂位 價位 營規", limit=6) if search_base else []
 
@@ -278,7 +355,7 @@ def gather_web_research(req_item):
         if not discovered_fb_url and "facebook.com" in it["url"].lower() and not is_login_wall_url(it["url"]):
             discovered_fb_url = it["url"]
 
-    # Fetch full text + image candidates from official_url (if non-FB) + top 3 public pages
+    # Fetch full text + image candidates from official_url (if non-FB) + top public pages
     pages_to_fetch = []
     if raw_url and "facebook.com" not in raw_url.lower() and not is_login_wall_url(raw_url):
         pages_to_fetch.append(raw_url)
@@ -291,8 +368,8 @@ def gather_web_research(req_item):
         if len(pages_to_fetch) >= 4:
             break
 
-    excerpts = []
-    scraped_photo_urls = []
+    excerpts = list(wp_excerpts)
+    scraped_photo_urls = list(wp_photos)
     for pg in pages_to_fetch:
         txt, imgs = fetch_page_text_and_images(pg, max_text=3000)
         if txt and len(txt) > 200:
@@ -301,11 +378,11 @@ def gather_web_research(req_item):
             if iu not in scraped_photo_urls:
                 scraped_photo_urls.append(iu)
 
-    web_context = "\n".join(summary_lines) if summary_lines else "（無搜尋摘要）"
+    web_context = "\n".join(summary_lines) if summary_lines else "（以下為台灣公開露營攻略站實證內文）"
     if excerpts:
-        web_context += "\n\n【已自動抓取之公開攻略／遊記內文摘錄（請優先依據以下實證資料整理）】\n" + "\n\n".join(excerpts[:3])
+        web_context += "\n\n【已自動抓取之公開攻略／遊記內文摘錄（請優先依據以下實證資料整理）】\n" + "\n\n".join(excerpts[:4])
 
-    print(f"  [search] DDG hits={len(merged)}, fetched_pages={len(excerpts)}, scraped_imgs={len(scraped_photo_urls)}")
+    print(f"  [search] WP={len(wp_excerpts)}, DDG hits={len(merged)}, total_excerpts={len(excerpts)}, scraped_imgs={len(scraped_photo_urls)}")
     return web_context, scraped_photo_urls, discovered_fb_url
 
 
