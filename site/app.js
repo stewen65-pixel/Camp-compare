@@ -43,8 +43,9 @@
       easyBook: false,
       globalSvg: false,
     },
-    sortBy: "order",
+    sortBy: "popular",
     matrixSortBy: "order",
+    clickCounts: {}, // background click counts from Worker KV (camp_id -> count)
     cardMediaMode: {}, // id -> 'photo' | 'svg'
     cardPhotoIdx: {},  // id -> 0..N-1
     openNotesCards: {},
@@ -306,6 +307,49 @@
     }
   }
 
+  // ---------- Background Click Popularity Tracking ----------
+  const CLICK_DEDUPE_MS = 60 * 1000;
+  function trackCampClick(campId) {
+    if (!campId) return;
+    try {
+      const key = `camp_click_ts:${campId}`;
+      const last = Number(sessionStorage.getItem(key) || 0);
+      const now = Date.now();
+      if (now - last < CLICK_DEDUPE_MS) return;
+      sessionStorage.setItem(key, String(now));
+    } catch (_) {}
+    state.clickCounts[campId] = (Number(state.clickCounts[campId]) || 0) + 1;
+    try {
+      fetch(`${NOTES_API_BASE}/api/clicks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ camp_id: campId }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  async function fetchClickCounts() {
+    try {
+      const res = await fetch(`${NOTES_API_BASE}/api/clicks`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && data.clicks && typeof data.clicks === "object") {
+        // Merge server counts with any local increments made before fetch returned
+        const merged = { ...data.clicks };
+        for (const [k, v] of Object.entries(state.clickCounts)) {
+          if (Number(v) > (Number(merged[k]) || 0)) merged[k] = Number(v);
+        }
+        state.clickCounts = merged;
+        if (state.sortBy === "popular" && !state.avail.active) {
+          renderCatalog();
+        }
+      }
+    } catch (_) {
+      // Silently ignore; fallback to default list order
+    }
+  }
+
   // ---------- Filtering & Sorting ----------
   function sortCamps(list, sortKey) {
     const arr = [...list];
@@ -314,6 +358,10 @@
       return idx === -1 ? 99 : idx;
     };
     switch (sortKey) {
+      case "popular":
+        return arr.sort(
+          (a, b) => (Number(state.clickCounts[b.id]) || 0) - (Number(state.clickCounts[a.id]) || 0) || a.order - b.order
+        );
       case "rating-desc":
         return arr.sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.order - b.order);
       case "elev-desc":
@@ -1630,12 +1678,14 @@
       const lbEl = e.target.closest("[data-open-lightbox]");
       if (lbEl) {
         const [cid, idxStr] = lbEl.dataset.openLightbox.split("|");
+        trackCampClick(cid);
         openLightbox(cid, idxStr !== undefined ? Number(idxStr) : null);
         return;
       }
       const detEl = e.target.closest("[data-open-detail]");
       if (detEl) {
         const [cid, section] = detEl.dataset.openDetail.split("|");
+        trackCampClick(cid);
         state.detailMedia = "photo";
         state.detailPhotoIdx = Number(state.cardPhotoIdx[cid] || 0);
         openDetail(cid, section || "top");
@@ -1643,15 +1693,22 @@
       }
       const cmpEl = e.target.closest("[data-toggle-compare]");
       if (cmpEl) {
+        trackCampClick(cmpEl.dataset.toggleCompare);
         toggleCompare(cmpEl.dataset.toggleCompare);
         return;
       }
       const notesBtn = e.target.closest("[data-toggle-notes]");
       if (notesBtn) {
         const cid = notesBtn.dataset.toggleNotes;
+        trackCampClick(cid);
         state.openNotesCards[cid] = !state.openNotesCards[cid];
         renderCatalog();
         return;
+      }
+      const cardLink = e.target.closest(".camp-card[data-id] a[href]");
+      if (cardLink) {
+        const cardEl = cardLink.closest(".camp-card[data-id]");
+        if (cardEl) trackCampClick(cardEl.dataset.id);
       }
       const ntBtn = e.target.closest("[data-note-type]");
       if (ntBtn) {
@@ -1851,6 +1908,7 @@
 
     fetchPendingCount();
     fetchCloudNotes();
+    fetchClickCounts();
   }
 
   init();

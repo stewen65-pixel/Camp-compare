@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261222-0226" />
+  <link rel="stylesheet" href="styles.css?v=20261222-0228" />
 </head>
 <body>
   <header class="site-header">
@@ -142,7 +142,8 @@
               <option value="開心露營">開心露營</option>
             </select>
             <select id="sort-select" class="sort-select" aria-label="排序方式">
-              <option value="order" selected>排序：預設清單順序</option>
+              <option value="popular" selected>排序：熱門點擊優先（預設）</option>
+              <option value="order">排序：原始清單順序</option>
               <option value="rating-desc">評級：已評分優先</option>
               <option value="elev-desc">海拔高度：高 → 低</option>
               <option value="elev-asc">海拔高度：低 → 高</option>
@@ -266,7 +267,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/camps.js?v=20261222-0226"></script>
-  <script src="app.js?v=20261222-0226"></script>
+  <script src="data/camps.js?v=20261222-0228"></script>
+  <script src="app.js?v=20261222-0228"></script>
 </body>
 </html>

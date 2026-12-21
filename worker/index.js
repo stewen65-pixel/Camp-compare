@@ -73,6 +73,7 @@ const TRACKING_PARAMS = [
 const KV_REQUESTS_KEY = "requests:list";
 const KV_NOTES_KEY = "notes:all";
 const KV_DIGEST_KEY = "digest:state";
+const KV_CLICKS_KEY = "clicks:counts:v1";
 const CRON_SCHEDULE_LABEL = "每 5 分鐘自動巡檢一次（有新營地申請立即喚醒自動收錄，無異動每小時更新心跳）";
 const DEFAULT_GITHUB_REPO = "stewen65-pixel/Camp-compare";
 const MAX_HTML_BYTES = 65536;
@@ -1702,6 +1703,32 @@ export default {
 
       if (request.method === "GET" && path === "/api/notes") {
         return await handleGetNotes(request, env);
+      }
+
+      if (request.method === "GET" && path === "/api/clicks") {
+        const raw = await env.CAMP_KV.get(KV_CLICKS_KEY, "json");
+        const clicks = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+        const resp = jsonResponse(request, { ok: true, clicks }, 200);
+        resp.headers.set("Cache-Control", "public, max-age=30");
+        return resp;
+      }
+
+      if (request.method === "POST" && path === "/api/clicks") {
+        let body = null;
+        try {
+          body = await request.json();
+        } catch {
+          return jsonResponse(request, { ok: false, error: "Invalid JSON" }, 400);
+        }
+        const campId = String(body?.camp_id || "").trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(campId)) {
+          return jsonResponse(request, { ok: false, error: "Invalid camp_id" }, 400);
+        }
+        const raw = await env.CAMP_KV.get(KV_CLICKS_KEY, "json");
+        const clicks = raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {};
+        clicks[campId] = (Number(clicks[campId]) || 0) + 1;
+        await env.CAMP_KV.put(KV_CLICKS_KEY, JSON.stringify(clicks));
+        return jsonResponse(request, { ok: true, camp_id: campId, count: clicks[campId] }, 200);
       }
 
       const notePostMatch = path.match(/^\/api\/notes\/([a-zA-Z0-9_-]+)$/);
