@@ -18,6 +18,7 @@
     { key: "楓葉", icon: "🍁", cls: "ftag-autumn" },
     { key: "階梯狀", icon: "🪜", cls: "ftag-terrain" },
     { key: "獨立包區", icon: "🏕️", cls: "ftag-terrain" },
+    { key: "定時開放", icon: "⏰", cls: "ftag-timed" },
     { key: "需搶位", icon: "🔥", cls: "ftag-hot" },
     { key: "溪流戲水", icon: "💧", cls: "ftag-creek" },
     { key: "人車分離", icon: "🛒", cls: "ftag-neutral" },
@@ -45,6 +46,7 @@
     sortBy: "order",
     matrixSortBy: "order",
     cardMediaMode: {}, // id -> 'photo' | 'svg'
+    cardPhotoIdx: {},  // id -> 0..N-1
     openNotesCards: {},
     noteDraftType: {},
     userNotes: {},
@@ -56,13 +58,14 @@
     lightbox: { items: [], idx: 0 },
     detailId: null,
     detailMedia: "photo",
+    detailPhotoIdx: 0,
     avail: {
       active: false,
       checkin: "",
       nights: 1,
       tents: 3,
       privateFirst: true,
-      filter: "all", // all | available_any | private_only | manual | full
+      filter: "all", // all | private_only | manual | regular_only | partial | full
       loading: false,
       checkedAt: null,
       results: {}, // campId -> availability object
@@ -134,15 +137,26 @@
     return `前往訂位連結 ↗`;
   }
 
+  function getRealPhotos(c) {
+    if (Array.isArray(c.images?.photos) && c.images.photos.length) {
+      return c.images.photos;
+    }
+    if (c.images?.photo && c.images?.has_real_photo) {
+      return [c.images.photo];
+    }
+    return [];
+  }
+
   function getImagesForCamp(c) {
     const items = [];
-    if (c.images?.photo && c.images?.has_real_photo) {
+    const photos = getRealPhotos(c);
+    photos.forEach((src, i) => {
       items.push({
-        src: c.images.photo,
-        label: `${c.name}（${c.region_label}）｜營區實景照`,
+        src,
+        label: `${c.name}（${c.region_label}）｜實景照 ${i + 1}/${photos.length}`,
         kind: "photo",
       });
-    }
+    });
     if (c.images?.info_svg) {
       items.push({
         src: c.images.info_svg,
@@ -154,13 +168,26 @@
   }
 
   function getCardMediaInfo(c) {
+    const photos = getRealPhotos(c);
     const mode = state.toggles.globalSvg
       ? "svg"
-      : state.cardMediaMode[c.id] || (c.images?.has_real_photo ? "photo" : "svg");
-    if (mode === "svg") {
-      return { src: c.images?.info_svg || c.images?.photo, mode: "svg" };
+      : state.cardMediaMode[c.id] || (photos.length ? "photo" : "svg");
+    if (mode === "svg" || !photos.length) {
+      return { src: c.images?.info_svg || photos[0] || "", mode: "svg", idx: 0, total: photos.length };
     }
-    return { src: c.images?.photo || c.images?.info_svg, mode: "photo" };
+    const rawIdx = Number(state.cardPhotoIdx[c.id] || 0);
+    const idx = ((rawIdx % photos.length) + photos.length) % photos.length;
+    return { src: photos[idx], mode: "photo", idx, total: photos.length };
+  }
+
+  function renderTimedReleaseStrip(c) {
+    if (!c.is_timed_release || !c.booking_release_rule) return "";
+    return `
+      <div class="timed-release-strip">
+        <div class="timed-release-title">⏰ 定時開放訂位規則</div>
+        <div class="timed-release-body">${esc(c.booking_release_rule)}</div>
+      </div>
+    `;
   }
 
   // ---------- Storage & Cloud Sync ----------
@@ -820,6 +847,15 @@
             ? `前往訂位（${shortDateMD(state.avail.checkin)}）↗`
             : bookingActionLabel(c);
 
+        const photoCarouselHtml =
+          media.mode === "photo" && media.total > 1
+            ? `
+              <button type="button" class="media-nav-btn media-nav-prev" data-photo-step="${esc(c.id)}|-1" aria-label="上一張實景照">‹</button>
+              <button type="button" class="media-nav-btn media-nav-next" data-photo-step="${esc(c.id)}|1" aria-label="下一張實景照">›</button>
+              <span class="media-photo-count">📷 ${media.idx + 1}/${media.total}</span>
+            `
+            : "";
+
         return `
           <article class="camp-card ${isCompared ? "is-compared" : ""}" data-id="${esc(c.id)}">
             <div class="card-media ${media.mode === "svg" ? "is-svg" : ""}" data-open-lightbox="${esc(c.id)}">
@@ -830,9 +866,10 @@
                 ${statusAlertBadge(c)}
               </div>
               <div class="media-toggle">
-                <button type="button" class="${media.mode === "photo" ? "active" : ""}" data-media-switch="${esc(c.id)}|photo">實景</button>
+                <button type="button" class="${media.mode === "photo" ? "active" : ""}" data-media-switch="${esc(c.id)}|photo">實景${media.total > 1 ? `(${media.total})` : ""}</button>
                 <button type="button" class="${media.mode === "svg" ? "active" : ""}" data-media-switch="${esc(c.id)}|svg">地形卡</button>
               </div>
+              ${photoCarouselHtml}
               <img src="${esc(media.src)}" alt="${esc(c.name)}" loading="lazy" />
               <span class="media-zoom-hint">點圖放大</span>
             </div>
@@ -848,6 +885,7 @@
               </div>
 
               ${renderAvailCardStrip(c)}
+              ${renderTimedReleaseStrip(c)}
 
               <p class="card-summary">${esc(c.feature_summary)}</p>
 
@@ -1182,8 +1220,33 @@
     cmpBtn.textContent = isCompared ? "✓ 已加入比較" : "＋ 加入比較";
     cmpBtn.className = `btn btn-sm ${isCompared ? "btn-clay" : "btn-primary"}`;
 
-    const showingSvg = state.detailMedia === "svg" || !c.images?.has_real_photo;
-    const imgSrc = showingSvg ? c.images?.info_svg : c.images?.photo;
+    const realPhotos = getRealPhotos(c);
+    const showingSvg = state.detailMedia === "svg" || !realPhotos.length;
+    const safeIdx = realPhotos.length
+      ? ((state.detailPhotoIdx % realPhotos.length) + realPhotos.length) % realPhotos.length
+      : 0;
+    const imgSrc = showingSvg ? c.images?.info_svg : realPhotos[safeIdx];
+
+    const thumbStripHtml =
+      realPhotos.length > 1
+        ? `<div class="detail-thumb-strip" role="list" aria-label="營區多角度實景照片">
+            ${realPhotos
+              .map(
+                (src, i) => `
+              <button type="button" class="detail-thumb ${!showingSvg && i === safeIdx ? "active" : ""}" data-detail-photo="${i}" aria-label="切換至第 ${i + 1} 張實景照">
+                <img src="${esc(src)}" alt="${esc(c.name)} 實景 ${i + 1}" loading="lazy" />
+              </button>`
+              )
+              .join("")}
+            ${
+              c.images?.info_svg
+                ? `<button type="button" class="detail-thumb detail-thumb-svg ${showingSvg ? "active" : ""}" data-detail-media="svg" aria-label="切換至地形標高資訊卡">
+                    <span>🗺️ 地形卡</span>
+                  </button>`
+                : ""
+            }
+          </div>`
+        : "";
 
     const cloudNotes = state.userNotes[c.id] || [];
     const notesHtml = cloudNotes.length
@@ -1201,11 +1264,12 @@
     $("#detail-body").innerHTML = `
       <div class="detail-hero-grid">
         <div>
-          <div class="detail-photo-frame ${showingSvg ? "is-svg" : ""}" data-open-lightbox="${esc(c.id)}">
+          <div class="detail-photo-frame ${showingSvg ? "is-svg" : ""}" data-open-lightbox="${esc(c.id)}|${showingSvg ? realPhotos.length : safeIdx}">
             <img src="${esc(imgSrc)}" alt="${esc(c.name)}" />
           </div>
-          <div style="display:flex;gap:6px;margin-top:8px;">
-            <button type="button" class="btn btn-xs ${!showingSvg ? "btn-primary" : ""}" data-detail-media="photo" ${c.images?.has_real_photo ? "" : "disabled"}>營區實景照</button>
+          ${thumbStripHtml}
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs ${!showingSvg ? "btn-primary" : ""}" data-detail-media="photo" ${realPhotos.length ? "" : "disabled"}>營區實景照（${realPhotos.length} 張）</button>
             <button type="button" class="btn btn-xs ${showingSvg ? "btn-primary" : ""}" data-detail-media="svg">地形標高資訊卡</button>
             <a class="btn btn-xs" style="margin-left:auto;" href="${esc(c.map_url)}" target="_blank" rel="noopener noreferrer">📍 Google 地圖導航 ↗</a>
           </div>
@@ -1214,6 +1278,7 @@
         <div class="detail-booking-box" id="detail-booking-anchor">
           <div style="font-size:0.92rem;font-weight:700;color:var(--pine);">📅 訂位方式與連結</div>
           ${renderAvailCardStrip(c)}
+          ${renderTimedReleaseStrip(c)}
           <div style="font-size:0.84rem;"><strong>訂位平台：</strong>${esc(c.booking_platform)}</div>
           <div style="font-size:0.83rem;color:var(--ink-secondary);"><strong>預訂管道：</strong>${esc(c.booking_method)}</div>
           <div style="font-size:0.83rem;color:var(--ink-secondary);"><strong>聯絡／代碼：</strong><span class="mono">${esc(c.booking_contact)}</span></div>
@@ -1316,12 +1381,19 @@
   }
 
   // ---------- Lightbox ----------
-  function openLightbox(campId) {
+  function openLightbox(campId, startIdx = null) {
     const c = getCamp(campId);
     if (!c) return;
     const items = getImagesForCamp(c);
     if (!items.length) return;
-    state.lightbox = { items, idx: 0 };
+    let idx = 0;
+    if (typeof startIdx === "number" && Number.isFinite(startIdx)) {
+      idx = Math.max(0, Math.min(items.length - 1, startIdx));
+    } else {
+      const m = getCardMediaInfo(c);
+      idx = m.mode === "svg" ? items.length - 1 : Math.min(items.length - 1, m.idx || 0);
+    }
+    state.lightbox = { items, idx };
     renderLightbox();
     $("#lightbox").classList.add("open");
     $("#lightbox").setAttribute("aria-hidden", "false");
@@ -1525,6 +1597,19 @@
         resetAllFilters();
         return;
       }
+      const stepBtn = e.target.closest("[data-photo-step]");
+      if (stepBtn) {
+        const [cid, deltaStr] = stepBtn.dataset.photoStep.split("|");
+        const camp = getCamp(cid);
+        const total = camp ? getRealPhotos(camp).length : 0;
+        if (total > 1) {
+          const cur = Number(state.cardPhotoIdx[cid] || 0);
+          state.cardPhotoIdx[cid] = (cur + Number(deltaStr) + total) % total;
+          state.cardMediaMode[cid] = "photo";
+          renderCatalog();
+        }
+        return;
+      }
       const mediaBtn = e.target.closest("[data-media-switch]");
       if (mediaBtn) {
         const [cid, mode] = mediaBtn.dataset.mediaSwitch.split("|");
@@ -1538,13 +1623,15 @@
       if (e.target.closest(".media-toggle")) return;
       const lbEl = e.target.closest("[data-open-lightbox]");
       if (lbEl) {
-        openLightbox(lbEl.dataset.openLightbox);
+        const [cid, idxStr] = lbEl.dataset.openLightbox.split("|");
+        openLightbox(cid, idxStr !== undefined ? Number(idxStr) : null);
         return;
       }
       const detEl = e.target.closest("[data-open-detail]");
       if (detEl) {
         const [cid, section] = detEl.dataset.openDetail.split("|");
         state.detailMedia = "photo";
+        state.detailPhotoIdx = Number(state.cardPhotoIdx[cid] || 0);
         openDetail(cid, section || "top");
         return;
       }
@@ -1571,6 +1658,13 @@
       if (delBtn) {
         const [cid, nid] = delBtn.dataset.delNote.split("|");
         deleteCloudNote(cid, nid);
+        return;
+      }
+      const detPhoto = e.target.closest("[data-detail-photo]");
+      if (detPhoto && state.detailId) {
+        state.detailMedia = "photo";
+        state.detailPhotoIdx = Number(detPhoto.dataset.detailPhoto || 0);
+        openDetail(state.detailId, "top");
         return;
       }
       const detMed = e.target.closest("[data-detail-media]");

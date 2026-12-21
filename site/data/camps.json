@@ -1,10 +1,11 @@
 {
   "meta": {
     "title": "營地候選清單｜台灣森林系與特色露營區比較",
-    "updated_at": "2026-12-20 12:26",
+    "updated_at": "2026-12-21",
     "total": 39,
     "source_sheet_id": "1zfgW9vcMAW5rUUidU0mtKTyRgnfBrYDpi7frT2n4uaY",
-    "data_note": "已由原 Google Sheet 39 筆候選營地逐筆查證訂位連結、開放規則、營區公告守則與實景照片（含修正舊版愛露營／露營樂代碼）"
+    "data_note": "已由原 Google Sheet 39 筆候選營地逐筆查證訂位連結、開放規則、營區公告守則與實景照片（含修正舊版愛露營／露營樂代碼）",
+    "total_photos": 194
   },
   "camps": [
     {
@@ -64,8 +65,17 @@
         "photo": "images/qingjing-farm_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/qingjing-farm_info.svg",
-        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/2575.jpg"
-      }
+        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/2575.jpg",
+        "photos": [
+          "images/qingjing-farm_site.jpg",
+          "images/qingjing-farm_site_2.jpg",
+          "images/qingjing-farm_site_3.jpg",
+          "images/qingjing-farm_site_4.jpg",
+          "images/qingjing-farm_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 2,
@@ -126,8 +136,17 @@
         "photo": "images/aluba-camping_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/aluba-camping_info.svg",
-        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/2595.jpg"
-      }
+        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/2595.jpg",
+        "photos": [
+          "images/aluba-camping_site.jpg",
+          "images/aluba-camping_site_2.jpg",
+          "images/aluba-camping_site_3.jpg",
+          "images/aluba-camping_site_4.jpg",
+          "images/aluba-camping_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 3,
@@ -188,8 +207,17 @@
         "photo": "images/chuyunshan-tengyun_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/chuyunshan-tengyun_info.svg",
-        "official_photo_url": "https://superparents.s3.amazonaws.com/photos/images/000/095/538/large/333593650_229848032746806_3942656809863905603_n.jpg?1687879428"
-      }
+        "official_photo_url": "https://superparents.s3.amazonaws.com/photos/images/000/095/538/large/333593650_229848032746806_3942656809863905603_n.jpg?1687879428",
+        "photos": [
+          "images/chuyunshan-tengyun_site.jpg",
+          "images/chuyunshan-tengyun_site_2.jpg",
+          "images/chuyunshan-tengyun_site_3.jpg",
+          "images/chuyunshan-tengyun_site_4.jpg",
+          "images/chuyunshan-tengyun_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 4,
@@ -248,8 +276,17 @@
         "photo": "images/niuping-spring_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/niuping-spring_info.svg",
-        "official_photo_url": "https://www.camptrip.com.tw/wp-content/uploads/69897052_2484631958447920_4251735606897410048_n.jpg"
-      }
+        "official_photo_url": "https://www.camptrip.com.tw/wp-content/uploads/69897052_2484631958447920_4251735606897410048_n.jpg",
+        "photos": [
+          "images/niuping-spring_site.jpg",
+          "images/niuping-spring_site_2.jpg",
+          "images/niuping-spring_site_3.jpg",
+          "images/niuping-spring_site_4.jpg",
+          "images/niuping-spring_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 5,
@@ -311,8 +348,17 @@
         "photo": "images/fengying-shanlin_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/fengying-shanlin_info.svg",
-        "official_photo_url": "https://camp8.tw/fys299/images/hero-1600.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/fys299/images/hero-1600.jpg",
+        "photos": [
+          "images/fengying-shanlin_site.jpg",
+          "images/fengying-shanlin_site_2.jpg",
+          "images/fengying-shanlin_site_3.jpg",
+          "images/fengying-shanlin_site_4.jpg",
+          "images/fengying-shanlin_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 6,
@@ -373,8 +419,17 @@
         "photo": "images/rola-pine_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/rola-pine_info.svg",
-        "official_photo_url": "https://camp8.tw/llsj104/images/hero-1030.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/llsj104/images/hero-1030.jpg",
+        "photos": [
+          "images/rola-pine_site.jpg",
+          "images/rola-pine_site_2.jpg",
+          "images/rola-pine_site_3.jpg",
+          "images/rola-pine_site_4.jpg",
+          "images/rola-pine_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 7,
@@ -391,7 +446,8 @@
         "原始森林",
         "森林區",
         "溪流戲水",
-        "平緩好開"
+        "平緩好開",
+        "定時開放"
       ],
       "feature_summary": "離雙北超近的原始闊葉林溪畔營地，少人工水泥、緊鄰清澈宇內溪，夏日玩水釣魚消暑首選。",
       "tree_landscape": "原始闊葉大樹全區遮蔭、緊鄰宇內溪清澈溪谷，天然原始野趣感十足。",
@@ -434,8 +490,16 @@
         "photo": "images/big-bear-daddy_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/big-bear-daddy_info.svg",
-        "official_photo_url": "https://live.staticflickr.com/65535/54169550484_8b8f8a9e4f_o.jpg"
-      }
+        "official_photo_url": "https://live.staticflickr.com/65535/54169550484_8b8f8a9e4f_o.jpg",
+        "photos": [
+          "images/big-bear-daddy_site.jpg",
+          "images/big-bear-daddy_site_2.jpg",
+          "images/big-bear-daddy_site_3.jpg",
+          "images/big-bear-daddy_site_4.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "開心露營系統採定期滾動開放未來檔期（建議提前 2–3 個月鎖定系統月曆開放日下訂，免註冊即可預約）。"
     },
     {
       "order": 8,
@@ -493,8 +557,17 @@
         "photo": "images/songmuqing_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/songmuqing_info.svg",
-        "official_photo_url": "https://www.camptrip.com.tw/wp-content/uploads/batch_S__22511652.jpg"
-      }
+        "official_photo_url": "https://www.camptrip.com.tw/wp-content/uploads/batch_S__22511652.jpg",
+        "photos": [
+          "images/songmuqing_site.jpg",
+          "images/songmuqing_site_2.jpg",
+          "images/songmuqing_site_3.jpg",
+          "images/songmuqing_site_4.jpg",
+          "images/songmuqing_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 9,
@@ -551,11 +624,20 @@
       "recommended_by": "Stewen",
       "map_url": "https://www.google.com/maps/search/?api=1&query=%E6%96%B0%E7%AB%B9%E5%B0%96%E7%9F%B3%20%E7%BE%8E%E6%A8%B9%E7%87%9F%E5%9C%B0",
       "images": {
-        "photo": "images/meishu-camp_site.webp",
+        "photo": "images/meishu-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/meishu-camp_info.svg",
-        "official_photo_url": "https://i0.wp.com/tasterbar.com/wp-content/uploads/2024/03/MTXX_MH20240316_132220047-1.jpg?fit=1024%2C768&ssl=1"
-      }
+        "official_photo_url": "https://i0.wp.com/tasterbar.com/wp-content/uploads/2024/03/MTXX_MH20240316_132220047-1.jpg?fit=1024%2C768&ssl=1",
+        "photos": [
+          "images/meishu-camp_site.jpg",
+          "images/meishu-camp_site_2.jpg",
+          "images/meishu-camp_site_3.jpg",
+          "images/meishu-camp_site_4.jpg",
+          "images/meishu-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 10,
@@ -616,8 +698,17 @@
         "photo": "images/papa-story_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/papa-story_info.svg",
-        "official_photo_url": "https://i.ytimg.com/vi/PD6kzBlRn9M/hqdefault.jpg"
-      }
+        "official_photo_url": "https://i.ytimg.com/vi/PD6kzBlRn9M/hqdefault.jpg",
+        "photos": [
+          "images/papa-story_site.jpg",
+          "images/papa-story_site_2.jpg",
+          "images/papa-story_site_3.jpg",
+          "images/papa-story_site_4.jpg",
+          "images/papa-story_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 11,
@@ -677,8 +768,17 @@
         "photo": "images/xiuluan-maple_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/xiuluan-maple_info.svg",
-        "official_photo_url": "https://i.ytimg.com/vi/f7aHNVcIXF0/hqdefault.jpg"
-      }
+        "official_photo_url": "https://i.ytimg.com/vi/f7aHNVcIXF0/hqdefault.jpg",
+        "photos": [
+          "images/xiuluan-maple_site.jpg",
+          "images/xiuluan-maple_site_2.jpg",
+          "images/xiuluan-maple_site_3.jpg",
+          "images/xiuluan-maple_site_4.jpg",
+          "images/xiuluan-maple_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 12,
@@ -739,8 +839,17 @@
         "photo": "images/meifuan-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/meifuan-camp_info.svg",
-        "official_photo_url": "https://camp8.tw/mfa015/images/hero-1030.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/mfa015/images/hero-1030.jpg",
+        "photos": [
+          "images/meifuan-camp_site.jpg",
+          "images/meifuan-camp_site_2.jpg",
+          "images/meifuan-camp_site_3.jpg",
+          "images/meifuan-camp_site_4.jpg",
+          "images/meifuan-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 13,
@@ -759,6 +868,7 @@
         "櫻花",
         "獨立包區",
         "階梯狀",
+        "定時開放",
         "需搶位"
       ],
       "feature_summary": "兼具楓紅五葉松與「五星乾濕分離獨立衛浴」的搶手名營！冬天洗手台還有溫水，各區 4–8 帳獨立包區超好住。",
@@ -799,11 +909,20 @@
       "recommended_by": "Stewen",
       "map_url": "https://www.google.com/maps/search/?api=1&query=%E6%96%B0%E7%AB%B9%E5%B0%96%E7%9F%B3%20%E5%9C%98%E5%9C%93%E9%9C%B2%E7%87%9F%E5%8D%80",
       "images": {
-        "photo": "images/tuanyuan-camp_site.png",
+        "photo": "images/tuanyuan-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/tuanyuan-camp_info.svg",
-        "official_photo_url": "https://pimg.1px.tw/win960927/1742524585-2984299387-g.png"
-      }
+        "official_photo_url": "https://pimg.1px.tw/win960927/1742524585-2984299387-g.png",
+        "photos": [
+          "images/tuanyuan-camp_site.jpg",
+          "images/tuanyuan-camp_site_2.jpg",
+          "images/tuanyuan-camp_site_3.jpg",
+          "images/tuanyuan-camp_site_4.jpg",
+          "images/tuanyuan-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "採分期公告開放制（通常每季／每半年於官方 FB 粉專與 Line 公告開放時段，連假與旺季開放即秒殺）。"
     },
     {
       "order": 14,
@@ -862,8 +981,17 @@
         "photo": "images/mingqiao-cedar_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/mingqiao-cedar_info.svg",
-        "official_photo_url": "https://img3.okgo.tw/SuitImg/main_full/15951/b2.jpg"
-      }
+        "official_photo_url": "https://img3.okgo.tw/SuitImg/main_full/15951/b2.jpg",
+        "photos": [
+          "images/mingqiao-cedar_site.jpg",
+          "images/mingqiao-cedar_site_2.jpg",
+          "images/mingqiao-cedar_site_3.jpg",
+          "images/mingqiao-cedar_site_4.jpg",
+          "images/mingqiao-cedar_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 15,
@@ -923,8 +1051,17 @@
         "photo": "images/evergreen-glamping_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/evergreen-glamping_info.svg",
-        "official_photo_url": "https://www.mit-machining.com/store_image/greenglamping/A1170900506405.jpg"
-      }
+        "official_photo_url": "https://www.mit-machining.com/store_image/greenglamping/A1170900506405.jpg",
+        "photos": [
+          "images/evergreen-glamping_site.jpg",
+          "images/evergreen-glamping_site_2.jpg",
+          "images/evergreen-glamping_site_3.jpg",
+          "images/evergreen-glamping_site_4.jpg",
+          "images/evergreen-glamping_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 16,
@@ -985,8 +1122,17 @@
         "photo": "images/lilenci-park_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/lilenci-park_info.svg",
-        "official_photo_url": "https://www.lilenci.com.tw/images/MAP.jpg"
-      }
+        "official_photo_url": "https://www.lilenci.com.tw/images/MAP.jpg",
+        "photos": [
+          "images/lilenci-park_site.jpg",
+          "images/lilenci-park_site_2.jpg",
+          "images/lilenci-park_site_3.jpg",
+          "images/lilenci-park_site_4.jpg",
+          "images/lilenci-park_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 17,
@@ -1046,8 +1192,17 @@
         "photo": "images/songzi-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/songzi-camp_info.svg",
-        "official_photo_url": "https://pimg.1px.tw/songhelileng/1593464378-1003727800.jpg"
-      }
+        "official_photo_url": "https://pimg.1px.tw/songhelileng/1593464378-1003727800.jpg",
+        "photos": [
+          "images/songzi-camp_site.jpg",
+          "images/songzi-camp_site_2.jpg",
+          "images/songzi-camp_site_3.jpg",
+          "images/songzi-camp_site_4.jpg",
+          "images/songzi-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 18,
@@ -1105,11 +1260,20 @@
       "recommended_by": "Stewen",
       "map_url": "https://www.google.com/maps/search/?api=1&query=%E5%8D%97%E6%8A%95%E5%9C%8B%E5%A7%93%20%E4%B9%9D%E8%99%9F%E6%A3%AE%E9%9C%96%E9%9C%B2%E7%87%9F%E5%8D%80",
       "images": {
-        "photo": "images/no9-forest_site.webp",
+        "photo": "images/no9-forest_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/no9-forest_info.svg",
-        "official_photo_url": "https://www.shop1688.com.tw/aom20211026016/item.jpg"
-      }
+        "official_photo_url": "https://www.shop1688.com.tw/aom20211026016/item.jpg",
+        "photos": [
+          "images/no9-forest_site.jpg",
+          "images/no9-forest_site_2.jpg",
+          "images/no9-forest_site_3.jpg",
+          "images/no9-forest_site_4.jpg",
+          "images/no9-forest_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 19,
@@ -1169,8 +1333,17 @@
         "photo": "images/shuixiu-farm_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/shuixiu-farm_info.svg",
-        "official_photo_url": "https://www.ssfarmcamp.com/images/ogImg.jpg"
-      }
+        "official_photo_url": "https://www.ssfarmcamp.com/images/ogImg.jpg",
+        "photos": [
+          "images/shuixiu-farm_site.jpg",
+          "images/shuixiu-farm_site_2.jpg",
+          "images/shuixiu-farm_site_3.jpg",
+          "images/shuixiu-farm_site_4.jpg",
+          "images/shuixiu-farm_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 20,
@@ -1230,8 +1403,17 @@
         "photo": "images/shixiuwan-pine_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/shixiuwan-pine_info.svg",
-        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/2483.jpg"
-      }
+        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/2483.jpg",
+        "photos": [
+          "images/shixiuwan-pine_site.jpg",
+          "images/shixiuwan-pine_site_2.jpg",
+          "images/shixiuwan-pine_site_3.jpg",
+          "images/shixiuwan-pine_site_4.jpg",
+          "images/shixiuwan-pine_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 21,
@@ -1295,8 +1477,17 @@
         "photo": "images/bigaixi-eco_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/bigaixi-eco_info.svg",
-        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/678.jpg"
-      }
+        "official_photo_url": "https://image.easycamp.com.tw/assets/img/store_aspic/678.jpg",
+        "photos": [
+          "images/bigaixi-eco_site.jpg",
+          "images/bigaixi-eco_site_2.jpg",
+          "images/bigaixi-eco_site_3.jpg",
+          "images/bigaixi-eco_site_4.jpg",
+          "images/bigaixi-eco_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 22,
@@ -1356,8 +1547,17 @@
         "photo": "images/greenfield-pinglin_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/greenfield-pinglin_info.svg",
-        "official_photo_url": "https://images.abic.com.tw/images/backend/links/c450cf81fe5fd8a0806b87ffedb52085.jpg"
-      }
+        "official_photo_url": "https://images.abic.com.tw/images/backend/links/c450cf81fe5fd8a0806b87ffedb52085.jpg",
+        "photos": [
+          "images/greenfield-pinglin_site.jpg",
+          "images/greenfield-pinglin_site_2.jpg",
+          "images/greenfield-pinglin_site_3.jpg",
+          "images/greenfield-pinglin_site_4.jpg",
+          "images/greenfield-pinglin_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 23,
@@ -1419,8 +1619,17 @@
         "photo": "images/yupas-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/yupas-camp_info.svg",
-        "official_photo_url": "https://camp8.tw/ybs067/images/hero-1080.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/ybs067/images/hero-1080.jpg",
+        "photos": [
+          "images/yupas-camp_site.jpg",
+          "images/yupas-camp_site_2.jpg",
+          "images/yupas-camp_site_3.jpg",
+          "images/yupas-camp_site_4.jpg",
+          "images/yupas-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 24,
@@ -1483,8 +1692,17 @@
         "photo": "images/shanlan-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/shanlan-camp_info.svg",
-        "official_photo_url": "https://camp8.tw/sr348/images/hero-1080.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/sr348/images/hero-1080.jpg",
+        "photos": [
+          "images/shanlan-camp_site.jpg",
+          "images/shanlan-camp_site_2.jpg",
+          "images/shanlan-camp_site_3.jpg",
+          "images/shanlan-camp_site_4.jpg",
+          "images/shanlan-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 25,
@@ -1545,8 +1763,17 @@
         "photo": "images/fuyun-shanlin_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/fuyun-shanlin_info.svg",
-        "official_photo_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj203UxxcLD0CdHN0NhyphenhyphenXoFyxMPzMGlnk_cu8FD_v6KtkuUhhtWd7wHkMxw_UnirHGvE5q_nuaAi5yuV-sEyrALlGtDNxFQsUMo5D_1aV0jXoUoiUldhV59asQQO52O3HrqmqQ_tEVMEQc/s1600-r/02%E6%8B%B7%E8%B2%9D.jpg"
-      }
+        "official_photo_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj203UxxcLD0CdHN0NhyphenhyphenXoFyxMPzMGlnk_cu8FD_v6KtkuUhhtWd7wHkMxw_UnirHGvE5q_nuaAi5yuV-sEyrALlGtDNxFQsUMo5D_1aV0jXoUoiUldhV59asQQO52O3HrqmqQ_tEVMEQc/s1600-r/02%E6%8B%B7%E8%B2%9D.jpg",
+        "photos": [
+          "images/fuyun-shanlin_site.jpg",
+          "images/fuyun-shanlin_site_2.jpg",
+          "images/fuyun-shanlin_site_3.jpg",
+          "images/fuyun-shanlin_site_4.jpg",
+          "images/fuyun-shanlin_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 26,
@@ -1608,8 +1835,17 @@
         "photo": "images/bagun-shanlin_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/bagun-shanlin_info.svg",
-        "official_photo_url": "https://camp8.tw/bgsl137/images/hero-1080.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/bgsl137/images/hero-1080.jpg",
+        "photos": [
+          "images/bagun-shanlin_site.jpg",
+          "images/bagun-shanlin_site_2.jpg",
+          "images/bagun-shanlin_site_3.jpg",
+          "images/bagun-shanlin_site_4.jpg",
+          "images/bagun-shanlin_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 27,
@@ -1673,8 +1909,17 @@
         "photo": "images/beidelaman-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/beidelaman-camp_info.svg",
-        "official_photo_url": "https://camp8.tw/bdlm027/images/hero-1080.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/bdlm027/images/hero-1080.jpg",
+        "photos": [
+          "images/beidelaman-camp_site.jpg",
+          "images/beidelaman-camp_site_2.jpg",
+          "images/beidelaman-camp_site_3.jpg",
+          "images/beidelaman-camp_site_4.jpg",
+          "images/beidelaman-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 28,
@@ -1736,8 +1981,17 @@
         "photo": "images/wujin-forest_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/wujin-forest_info.svg",
-        "official_photo_url": "https://www.camptrip.com.tw/wp-content/uploads/82183854_2446733862116144_1444537238405775360_n.jpg"
-      }
+        "official_photo_url": "https://www.camptrip.com.tw/wp-content/uploads/82183854_2446733862116144_1444537238405775360_n.jpg",
+        "photos": [
+          "images/wujin-forest_site.jpg",
+          "images/wujin-forest_site_2.jpg",
+          "images/wujin-forest_site_3.jpg",
+          "images/wujin-forest_site_4.jpg",
+          "images/wujin-forest_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 29,
@@ -1755,6 +2009,7 @@
         "森林區",
         "人車分離",
         "螢火蟲",
+        "定時開放",
         "需搶位"
       ],
       "feature_summary": "全台最難訂的夢幻北歐風杉林營地！22 年筆直台灣杉全遮蔭、無車畫面絕美，附森林吊床鞦韆與感應式生態照明。",
@@ -1798,8 +2053,17 @@
         "photo": "images/shancai-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/shancai-camp_info.svg",
-        "official_photo_url": "https://pimg.1px.tw/jnr283/1590501079-3587785749.jpg"
-      }
+        "official_photo_url": "https://pimg.1px.tw/jnr283/1590501079-3587785749.jpg",
+        "photos": [
+          "images/shancai-camp_site.jpg",
+          "images/shancai-camp_site_2.jpg",
+          "images/shancai-camp_site_3.jpg",
+          "images/shancai-camp_site_4.jpg",
+          "images/shancai-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "採定期公告開放梯次制（通常提前約半年於官方 FB 粉專公告開搶日期與時段），僅接受粉專私訊卡位。"
     },
     {
       "order": 30,
@@ -1819,6 +2083,7 @@
         "人車分離",
         "獨立包區",
         "高海拔避暑",
+        "定時開放",
         "需搶位"
       ],
       "feature_summary": "海拔千米高密度杉木＋落羽松仙境！與相鄰「十里杉」為聯合營地，人車分離野營氛圍濃厚卻配五星親子大衛浴與森林滑索。",
@@ -1859,11 +2124,20 @@
       "recommended_by": "Stewen",
       "map_url": "https://www.google.com/maps/search/?api=1&query=%E8%8B%97%E6%A0%97%E5%8D%97%E5%BA%84%20%E6%9D%89%E7%BE%8E%E9%9C%B2%E7%87%9F%E5%8D%80",
       "images": {
-        "photo": "images/shanmei-camp_site.webp",
+        "photo": "images/shanmei-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/shanmei-camp_info.svg",
-        "official_photo_url": "https://i0.wp.com/tasterbar.com/wp-content/uploads/2023/07/Sugimi.jpg?fit=1024%2C768&ssl=1"
-      }
+        "official_photo_url": "https://i0.wp.com/tasterbar.com/wp-content/uploads/2023/07/Sugimi.jpg?fit=1024%2C768&ssl=1",
+        "photos": [
+          "images/shanmei-camp_site.jpg",
+          "images/shanmei-camp_site_2.jpg",
+          "images/shanmei-camp_site_3.jpg",
+          "images/shanmei-camp_site_4.jpg",
+          "images/shanmei-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "與十里杉同屬聯合營地，採粉專定期公告開放檔期（假日每人限訂 5 帳，須先同意置頂營規後私訊訂位）。"
     },
     {
       "order": 31,
@@ -1926,8 +2200,17 @@
         "photo": "images/fengzhiyou-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/fengzhiyou-camp_info.svg",
-        "official_photo_url": "https://camp8.tw/fcy256/images/hero-1030.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/fcy256/images/hero-1030.jpg",
+        "photos": [
+          "images/fengzhiyou-camp_site.jpg",
+          "images/fengzhiyou-camp_site_2.jpg",
+          "images/fengzhiyou-camp_site_3.jpg",
+          "images/fengzhiyou-camp_site_4.jpg",
+          "images/fengzhiyou-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 32,
@@ -1987,8 +2270,17 @@
         "photo": "images/shanlin-miracle_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/shanlin-miracle_info.svg",
-        "official_photo_url": "https://pimg.1px.tw/jcs101999/1495292022-3282537621.jpg?v=1495292023"
-      }
+        "official_photo_url": "https://pimg.1px.tw/jcs101999/1495292022-3282537621.jpg?v=1495292023",
+        "photos": [
+          "images/shanlin-miracle_site.jpg",
+          "images/shanlin-miracle_site_2.jpg",
+          "images/shanlin-miracle_site_3.jpg",
+          "images/shanlin-miracle_site_4.jpg",
+          "images/shanlin-miracle_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 33,
@@ -2005,6 +2297,7 @@
         "原始森林",
         "森林區",
         "高海拔避暑",
+        "定時開放",
         "需搶位"
       ],
       "feature_summary": "北部杉木林露營指標神殿！百年參天柳杉與原生蕨類環抱、後山直通羅山林道原始森林步道。（注意：2026/11 起已取消夜衝）",
@@ -2048,8 +2341,17 @@
         "photo": "images/genesis-create_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/genesis-create_info.svg",
-        "official_photo_url": "http://www.genesiscreate0129.com.tw/store_image/C15176844057476.jpg"
-      }
+        "official_photo_url": "http://www.genesiscreate0129.com.tw/store_image/C15176844057476.jpg",
+        "photos": [
+          "images/genesis-create_site.jpg",
+          "images/genesis-create_site_2.jpg",
+          "images/genesis-create_site_3.jpg",
+          "images/genesis-create_site_4.jpg",
+          "images/genesis-create_site_5.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "每半年定期於官網「最新消息」公告開放梯次（上半年／下半年分波開搶）；每筆訂單限訂 3 帳，訂位後須 2 日內全額匯款。"
     },
     {
       "order": 34,
@@ -2112,8 +2414,17 @@
         "photo": "images/henawan-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/henawan-camp_info.svg",
-        "official_photo_url": "https://camp8.tw/hnw713/images/hero-1600.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/hnw713/images/hero-1600.jpg",
+        "photos": [
+          "images/henawan-camp_site.jpg",
+          "images/henawan-camp_site_2.jpg",
+          "images/henawan-camp_site_3.jpg",
+          "images/henawan-camp_site_4.jpg",
+          "images/henawan-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 35,
@@ -2175,8 +2486,17 @@
         "photo": "images/fushan-daka_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/fushan-daka_info.svg",
-        "official_photo_url": "https://camp8.tw/fsdk635/images/hero-1080.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/fsdk635/images/hero-1080.jpg",
+        "photos": [
+          "images/fushan-daka_site.jpg",
+          "images/fushan-daka_site_2.jpg",
+          "images/fushan-daka_site_3.jpg",
+          "images/fushan-daka_site_4.jpg",
+          "images/fushan-daka_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 36,
@@ -2238,8 +2558,17 @@
         "photo": "images/muhegu-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/muhegu-camp_info.svg",
-        "official_photo_url": "https://camp8.tw/mhk285/images/hero-1030.jpg"
-      }
+        "official_photo_url": "https://camp8.tw/mhk285/images/hero-1030.jpg",
+        "photos": [
+          "images/muhegu-camp_site.jpg",
+          "images/muhegu-camp_site_2.jpg",
+          "images/muhegu-camp_site_3.jpg",
+          "images/muhegu-camp_site_4.jpg",
+          "images/muhegu-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": false,
+      "booking_release_rule": ""
     },
     {
       "order": 37,
@@ -2257,6 +2586,7 @@
         "森林區",
         "有展望",
         "人車分離",
+        "定時開放",
         "需搶位"
       ],
       "feature_summary": "森林控朝聖經典名所！全區僅 20 多帳被數百棵高聳台灣杉與柳杉密集包圍，旁有原始森林步道與瞭望台，規則透明完善。",
@@ -2297,11 +2627,20 @@
       "recommended_by": "Stewen",
       "map_url": "https://www.google.com/maps/search/?api=1&query=%E6%96%B0%E7%AB%B9%E4%BA%94%E5%B3%B0%20%E6%88%88%E5%B7%B4%E4%BE%96%E9%9C%B2%E7%87%9F%E5%8D%80",
       "images": {
-        "photo": "images/kparung-700_site.png",
+        "photo": "images/kparung-700_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/kparung-700_info.svg",
-        "official_photo_url": "https://www.kparung700.com/img/qu_edit_img001.png"
-      }
+        "official_photo_url": "https://www.kparung700.com/img/qu_edit_img001.png",
+        "photos": [
+          "images/kparung-700_site.jpg",
+          "images/kparung-700_site_2.jpg",
+          "images/kparung-700_site_3.jpg",
+          "images/kparung-700_site_4.jpg",
+          "images/kparung-700_site_5.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "官網採分波段定期開放月曆訂位（實際開放月份與時間依官網「最新消息」公告為準），訂位後須 48 小時內全額匯款回報。"
     },
     {
       "order": 38,
@@ -2321,6 +2660,7 @@
         "有展望",
         "獨立包區",
         "高海拔避暑",
+        "定時開放",
         "需搶位"
       ],
       "feature_summary": "千米高海拔原始杉木＋落羽松 VIP 區！常有雲海銀河、親子友善大衛浴，一開放訂位即秒殺的離線放空天堂。",
@@ -2364,8 +2704,17 @@
         "photo": "images/shilishan-camp_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/shilishan-camp_info.svg",
-        "official_photo_url": "https://pimg.1px.tw/zoechien324/1654695913-1121058620-g.jpg"
-      }
+        "official_photo_url": "https://pimg.1px.tw/zoechien324/1654695913-1121058620-g.jpg",
+        "photos": [
+          "images/shilishan-camp_site.jpg",
+          "images/shilishan-camp_site_2.jpg",
+          "images/shilishan-camp_site_3.jpg",
+          "images/shilishan-camp_site_4.jpg",
+          "images/shilishan-camp_site_5.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "採分梯次定時開放制（須追蹤官方 FB 粉專置頂公告之開放日期與時間，第一時間私訊預訂）。"
     },
     {
       "order": 39,
@@ -2383,6 +2732,7 @@
         "櫻花",
         "楓葉",
         "獨立包區",
+        "定時開放",
         "需搶位"
       ],
       "feature_summary": "文青質感滿點！高聳杉木、楓香、櫻木三大特區＋不使用農藥生態極佳，結合絕美木造森林手沖咖啡館。（2026 秋重新試營運，訂前先洽粉專）",
@@ -2426,8 +2776,17 @@
         "photo": "images/ao-cafe-bnb_site.jpg",
         "has_real_photo": true,
         "info_svg": "images/ao-cafe-bnb_info.svg",
-        "official_photo_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjWUR99stcmWcxv_BM6NKhc0ar3HydiT9lL_UG8l_OgojvhGaX8jEzKhvhN0T9BKzOtg4Abe1EChF_mz4goUYifpUqt68bFLTOCO2SPGBix4wSHlroc0GspVBlmrFTXK2vmEM5DmclMnl6mLIiPw_TgKwp4g6KOX83Mf3wBEsKeVu3_OiUtPFYiND9b/s1200/o7o4.jpeg"
-      }
+        "official_photo_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjWUR99stcmWcxv_BM6NKhc0ar3HydiT9lL_UG8l_OgojvhGaX8jEzKhvhN0T9BKzOtg4Abe1EChF_mz4goUYifpUqt68bFLTOCO2SPGBix4wSHlroc0GspVBlmrFTXK2vmEM5DmclMnl6mLIiPw_TgKwp4g6KOX83Mf3wBEsKeVu3_OiUtPFYiND9b/s1200/o7o4.jpeg",
+        "photos": [
+          "images/ao-cafe-bnb_site.jpg",
+          "images/ao-cafe-bnb_site_2.jpg",
+          "images/ao-cafe-bnb_site_3.jpg",
+          "images/ao-cafe-bnb_site_4.jpg",
+          "images/ao-cafe-bnb_site_5.jpg"
+        ]
+      },
+      "is_timed_release": true,
+      "booking_release_rule": "原採每半年定時開放制（如 6 月開放下半年）；目前搬遷重開試營運中，最新開放梯次與包場時段請以官方 FB／IG 公告為準。"
     }
   ]
 }
