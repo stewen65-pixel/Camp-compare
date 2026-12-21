@@ -333,25 +333,31 @@
 
   function availSortRank(r, privateFirst) {
     if (!r) return 90;
-    if (r.status === "private_available") {
-      if (privateFirst) return r.private_kind === "dedicated" ? 1 : 2;
-      return 3;
+    if (privateFirst) {
+      if (r.status === "private_available") return r.private_kind === "dedicated" ? 1 : 2;
+      if (r.status === "manual") return 3;
+      if (r.status === "available") return 4;
+      if (r.status === "partial") return 5;
+      if (r.status === "not_open") return 6;
+      if (r.status === "error") return 7;
+      return 8; // full
     }
-    if (r.status === "available") return privateFirst ? 3 : 1;
+    if (r.status === "available") return 1;
+    if (r.status === "private_available") return 2;
+    if (r.status === "manual") return 3;
     if (r.status === "partial") return 4;
-    if (r.status === "manual") return 5;
-    if (r.status === "not_open") return 6;
-    if (r.status === "error") return 7;
-    return 8; // full
+    if (r.status === "not_open") return 5;
+    if (r.status === "error") return 6;
+    return 7; // full
   }
 
   function matchesAvailFilter(r, filterKey) {
     if (!state.avail.active || filterKey === "all") return true;
     const st = r?.status || "manual";
     if (filterKey === "private_only") return st === "private_available";
-    if (filterKey === "available_any") return st === "private_available" || st === "available";
-    if (filterKey === "partial") return st === "partial";
     if (filterKey === "manual") return st === "manual";
+    if (filterKey === "regular_only") return st === "available";
+    if (filterKey === "partial") return st === "partial";
     if (filterKey === "full") return st === "full" || st === "not_open" || st === "error";
     return true;
   }
@@ -431,18 +437,17 @@
 
     const vals = state.camps.map((c) => state.avail.results[c.id]).filter(Boolean);
     const cntPrivate = vals.filter((r) => r.status === "private_available").length;
-    const cntRegular = vals.filter((r) => r.status === "available").length;
-    const cntAnyAvail = cntPrivate + cntRegular;
-    const cntPartial = vals.filter((r) => r.status === "partial").length;
     const cntManual = vals.filter((r) => r.status === "manual").length;
+    const cntRegular = vals.filter((r) => r.status === "available").length;
+    const cntPartial = vals.filter((r) => r.status === "partial").length;
     const cntFull = vals.filter((r) => r.status === "full" || r.status === "not_open" || r.status === "error").length;
 
     const pills = [
       { key: "all", label: `全部排序 (${state.camps.length})` },
       { key: "private_only", label: `🏆 獨立包區／可包區有位 (${cntPrivate})` },
-      { key: "available_any", label: `✅ 所有確認有位 (${cntAnyAvail})` },
-      { key: "partial", label: `🟡 剩餘帳數不足 (${cntPartial})` },
       { key: "manual", label: `📞 需向營主確認 (${cntManual})` },
+      { key: "regular_only", label: `✅ 散帳有位 (${cntRegular})` },
+      { key: "partial", label: `🟡 剩餘帳數不足 (${cntPartial})` },
       { key: "full", label: `❌ 已滿／未開放 (${cntFull})` },
     ];
 
