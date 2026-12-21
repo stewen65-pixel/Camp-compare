@@ -308,15 +308,15 @@
   }
 
   // ---------- Background Click Popularity Tracking ----------
-  const CLICK_DEDUPE_MS = 60 * 1000;
+  const CLICK_DEDUPE_MS = 10 * 60 * 1000;
   function trackCampClick(campId) {
     if (!campId) return;
     try {
       const key = `camp_click_ts:${campId}`;
-      const last = Number(sessionStorage.getItem(key) || 0);
+      const last = Number(localStorage.getItem(key) || 0);
       const now = Date.now();
       if (now - last < CLICK_DEDUPE_MS) return;
-      sessionStorage.setItem(key, String(now));
+      localStorage.setItem(key, String(now));
     } catch (_) {}
     state.clickCounts[campId] = (Number(state.clickCounts[campId]) || 0) + 1;
     try {
