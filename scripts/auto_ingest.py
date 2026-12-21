@@ -101,26 +101,212 @@ def extract_json_object(text):
     return json.loads(text)
 
 
-def fetch_bing_tw_context(query, limit=5):
-    try:
-        u = "https://www.bing.com/search?format=rss&mkt=zh-TW&setlang=zh-Hant&q=" + urllib.parse.quote(query)
-        req = urllib.request.Request(u, headers={"User-Agent": "camp-compare-bot/1.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            raw = resp.read(80000)
-        import xml.etree.ElementTree as ET
+LOGIN_WALL_RE = re.compile(r"/login(?:\.php|/|\?|$)|/checkpoint\b|accounts\.google\.com", re.I)
+BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-        root = ET.fromstring(raw)
-        out = []
-        for item in root.findall(".//item")[:limit]:
-            title = (item.findtext("title") or "").strip()
-            link = (item.findtext("link") or "").strip()
-            desc = (item.findtext("description") or "").strip()
-            if title or desc:
-                out.append(f"- {title}\n  URL: {link}\n  摘要: {desc[:260]}")
-        return "\n".join(out)
-    except Exception as e:
-        print(f"  [warn] Bing RSS lookup skipped: {e}")
+PREFERRED_HOSTS = (
+    "outdoors.tw",
+    "camp8.tw",
+    "icamping.app",
+    "easycamp.com.tw",
+    "happycamper.tw",
+    "pixnet.net",
+    "rvcamp.org",
+    "rvcamp.biz",
+    "campmeow.com.tw",
+    "camping.knowhowking.com",
+    "blogspot.com",
+    "11recommend.com",
+    "abic.com.tw",
+)
+
+
+def is_login_wall_url(url):
+    return bool(url and LOGIN_WALL_RE.search(str(url)))
+
+
+def extract_name_from_fb_url(url):
+    if not url or "facebook.com" not in url.lower():
         return ""
+    try:
+        path = urllib.parse.unquote(urllib.parse.urlparse(url).path)
+        m = re.search(r"/p/([^/]+?)(?:-\d+)?/?$", path)
+        if m:
+            return m.group(1).replace("-", " ").strip()
+    except Exception:
+        pass
+    return ""
+
+
+def search_ddg_tw(query, limit=8):
+    """Zero-cost DuckDuckGo HTML search returning list of {title, url, snippet}."""
+    try:
+        u = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(query)
+        req = urllib.request.Request(
+            u,
+            headers={"User-Agent": BROWSER_UA, "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.5"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            html = resp.read(250000).decode("utf-8", errors="ignore")
+        results = []
+        seen = set()
+        # Parse each result block
+        blocks = re.split(r'<div[^>]+class="[^"]*result__body[^"]*"[^>]*>', html)[1:]
+        for blk in blocks:
+            m_href = re.search(r'href="([^"]*uddg=[^"]+)"', blk)
+            if not m_href:
+                m_href = re.search(r'class="result__a"[^>]*href="([^"]+)"', blk)
+            if not m_href:
+                continue
+            raw_href = m_href.group(1).replace("&amp;", "&")
+            m_uddg = re.search(r"uddg=([^&]+)", raw_href)
+            link = urllib.parse.unquote(m_uddg.group(1)) if m_uddg else raw_href
+            if not link.startswith("http") or link in seen or is_login_wall_url(link):
+                continue
+            seen.add(link)
+            m_title = re.search(r'class="result__a"[^>]*>([\s\S]*?)</a>', blk)
+            title = re.sub(r"<[^>]+>", "", m_title.group(1)).strip() if m_title else ""
+            m_snip = re.search(r'class="result__snippet"[^>]*>([\s\S]*?)</(?:a|div|span)>', blk)
+            snippet = re.sub(r"<[^>]+>", "", m_snip.group(1)).strip() if m_snip else ""
+            results.append({"title": title, "url": link, "snippet": snippet})
+            if len(results) >= limit:
+                break
+        return results
+    except Exception as e:
+        print(f"  [warn] DuckDuckGo search skipped: {e}")
+        return []
+
+
+def fetch_page_text_and_images(url, max_text=3200):
+    """Fetch a public non-FB webpage and extract clean readable text + candidate image URLs."""
+    if not url or "facebook.com" in url.lower() or "instagram.com" in url.lower() or is_login_wall_url(url):
+        return "", []
+    try:
+        headers = {"User-Agent": BROWSER_UA, "Accept-Language": "zh-TW,zh;q=0.9"}
+        if "camp8.tw" in url:
+            headers["Referer"] = "https://camp8.tw/"
+        elif "easycamp.com.tw" in url:
+            headers["Referer"] = "https://www.easycamp.com.tw/"
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if "html" not in ctype and "xml" not in ctype:
+                return "", []
+            html = resp.read(350000).decode("utf-8", errors="ignore")
+    except Exception as e:
+        print(f"  [warn] Page fetch failed ({url[:60]}): {e}")
+        return "", []
+
+    # Extract image URLs before stripping tags
+    raw_imgs = re.findall(r'https?://[^\s"\'<>\\]+?\.(?:jpg|jpeg|png|webp)(?:\?[^\s"\'<>\\]*)?', html, re.I)
+    img_urls, seen_i = [], set()
+    for iu in raw_imgs:
+        iu = iu.replace("\\/", "/").replace("&amp;", "&")
+        low = iu.lower()
+        if JUNK_IMG_RE.search(low) or any(
+            k in low
+            for k in (
+                "avatar",
+                "emoji",
+                "sticker",
+                "badge",
+                "banner",
+                "ads/",
+                "doubleclick",
+                "gravatar",
+                "s180-c",
+                "_s.",
+                "_t.",
+                "_q.",
+                "150x150",
+                "300x",
+                "facebook.com/tr",
+                "line.me",
+                "pixel",
+                "icon",
+            )
+        ):
+            continue
+        if iu not in seen_i:
+            seen_i.add(iu)
+            img_urls.append(iu)
+
+    # Strip scripts/styles/nav/footer to get readable article text
+    cleaned = re.sub(r"<(script|style|noscript|svg|header|footer|nav)[^>]*>[\s\S]*?</\1>", " ", html, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", cleaned)
+    text = re.sub(r"&nbsp;|&#160;", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:max_text], img_urls[:30]
+
+
+def gather_web_research(req_item):
+    """Gather search snippets, full-text excerpts from top public guides, and scenic photo URLs."""
+    raw_url = str(req_item.get("official_url") or "").strip()
+    camp_hint = (
+        req_item.get("camp_name_hint")
+        or req_item.get("official_title")
+        or extract_name_from_fb_url(raw_url)
+        or ""
+    ).strip()
+    region_hint = (req_item.get("region_hint") or "").strip()
+    search_base = " ".join(p for p in [camp_hint, region_hint] if p).strip()
+    search_base = re.sub(r"[|>].*$", "", search_base).strip()[:60]
+
+    r1 = search_ddg_tw(f"{search_base} 露營區", limit=8) if search_base else []
+    r2 = search_ddg_tw(f"{search_base} 露營區 訂位 價位 營規", limit=6) if search_base else []
+
+    merged, seen = [], set()
+    for item in r1 + r2:
+        if item["url"] not in seen:
+            seen.add(item["url"])
+            merged.append(item)
+
+    # Sort preferred Taiwan camp guide domains first
+    def host_score(it):
+        u = it["url"].lower()
+        for idx, h in enumerate(PREFERRED_HOSTS):
+            if h in u:
+                return idx
+        return 99
+
+    merged.sort(key=host_score)
+
+    summary_lines = []
+    discovered_fb_url = ""
+    for it in merged[:10]:
+        summary_lines.append(f"- {it['title']}\n  URL: {it['url']}\n  摘要: {it['snippet'][:260]}")
+        if not discovered_fb_url and "facebook.com" in it["url"].lower() and not is_login_wall_url(it["url"]):
+            discovered_fb_url = it["url"]
+
+    # Fetch full text + image candidates from official_url (if non-FB) + top 3 public pages
+    pages_to_fetch = []
+    if raw_url and "facebook.com" not in raw_url.lower() and not is_login_wall_url(raw_url):
+        pages_to_fetch.append(raw_url)
+    for it in merged:
+        u = it["url"]
+        if "facebook.com" in u.lower() or "instagram.com" in u.lower() or "youtube.com" in u.lower():
+            continue
+        if u not in pages_to_fetch:
+            pages_to_fetch.append(u)
+        if len(pages_to_fetch) >= 4:
+            break
+
+    excerpts = []
+    scraped_photo_urls = []
+    for pg in pages_to_fetch:
+        txt, imgs = fetch_page_text_and_images(pg, max_text=3000)
+        if txt and len(txt) > 200:
+            excerpts.append(f"【來源網頁：{pg}】\n{txt}")
+        for iu in imgs:
+            if iu not in scraped_photo_urls:
+                scraped_photo_urls.append(iu)
+
+    web_context = "\n".join(summary_lines) if summary_lines else "（無搜尋摘要）"
+    if excerpts:
+        web_context += "\n\n【已自動抓取之公開攻略／遊記內文摘錄（請優先依據以下實證資料整理）】\n" + "\n\n".join(excerpts[:3])
+
+    print(f"  [search] DDG hits={len(merged)}, fetched_pages={len(excerpts)}, scraped_imgs={len(scraped_photo_urls)}")
+    return web_context, scraped_photo_urls, discovered_fb_url
 
 
 def call_gemini_research(req_item):
@@ -134,21 +320,17 @@ def call_gemini_research(req_item):
         if fb not in models:
             models.append(fb)
 
-    camp_hint = (req_item.get("camp_name_hint") or req_item.get("official_title") or "").strip()
+    raw_url = str(req_item.get("official_url") or "").strip()
+    camp_hint = (req_item.get("camp_name_hint") or req_item.get("official_title") or extract_name_from_fb_url(raw_url) or "").strip()
     region_hint = (req_item.get("region_hint") or "").strip()
-    search_hint = " ".join(p for p in [camp_hint, region_hint] if p).strip() or (req_item.get("official_url") or "")
-    search_hint = re.sub(r"[|>].*$", "", search_hint).strip()[:80]
 
-    tw_ctx_1 = fetch_bing_tw_context(f"{search_hint} 露營區 訂位 營規 守則 海拔 價位", limit=5)
-    tw_ctx_2 = fetch_bing_tw_context(f"{search_hint} 露營區 特色 落羽松 櫻花 森林 包區 夜衝", limit=4)
-    web_context = "\n".join(x for x in [tw_ctx_1, tw_ctx_2] if x) or "（無額外檢索摘要，請直接讀取營地連結與台灣露營區資訊）"
-
+    web_context, scraped_photo_urls, discovered_fb_url = gather_web_research(req_item)
     feature_hints = ", ".join(req_item.get("feature_hints") or []) or "無"
 
-    prompt = f"""你是台灣露營區資訊查證專家。請讀取以下營地連結與台灣網路檢索摘要，整理該露營區的「營地特色、訂位方式與連結、營區訂位介紹與公告守則」，並只輸出單一合法 JSON 物件（不要任何額外文字）：
+    prompt = f"""你是台灣露營區資訊查證專家。請依據以下營地申請資訊與「已自動抓取之公開攻略／遊記內文摘錄」，詳實整理該露營區的「營地特色、訂位方式與連結、營區訂位介紹與公告守則」，並只輸出單一合法 JSON 物件（不要任何額外文字）：
 
 【待查證營地申請】
-- 營地連結：{req_item.get('official_url', '')}
+- 營地連結：{raw_url}
 - 偵測標題／名稱提示：{camp_hint or '未知'}
 - 縣市鄉鎮提示：{region_hint or '未知'}
 - 來源平台：{req_item.get('platform') or req_item.get('host') or '未知'}
@@ -158,22 +340,19 @@ def call_gemini_research(req_item):
 - 推薦人注意事項：{req_item.get('cons') or '無'}
 - 推薦人：{req_item.get('submitter') or '露友'}
 
-【台灣網路檢索參考摘要（可透過 url_context 讀取相關連結）】
+【台灣網路檢索與公開攻略實證資料】
 {web_context}
 
 【嚴格規定】
-1. 嚴禁捏造海拔、電話、訂位網址或營區規定；若查不到確切數字請填 null。
-2. feature_tags 只能從以下 15 個標準標籤中挑選符合的項目（至少 2 項）：
+1. 優先採用上述「公開攻略／遊記內文摘錄」中的確切海拔、地址、分區帳數、價位、電話、LINE ID、訂位方式與營規；嚴禁捏造未出現的數字。
+2. booking_url 與 intro_url **絕不可填入 facebook.com/login**！若原連結無法開啟或被導向登入頁，請填入實證資料中查到的官方訂位頁、LINE 帳號說明或有效粉專網址。
+3. feature_tags 只能從以下標準標籤中挑選符合的項目（至少 2 項）：
    {json.dumps(CANONICAL_FEATURE_TAGS, ensure_ascii=False)}
-3. booking_platform 只能是以下之一：愛露營、露營樂、官網線上、FB／Line私訊、電話預約、開心露營、其他。
-4. booking_difficulty_code 只能是：
-   - "hot"（超搶位／需秒殺搶訂）
-   - "moderate"（熱門／建議提早訂）
-   - "easy"（相對好訂）
-   - "check"（停業／試營運／需先確認）
-5. status_code 只能是 "active"（營業中）、"check"（需確認）、"paused"（暫停營業）。
-6. 必須盡量詳實整理 booking_guide（開放訂位規則、包區門檻、訂金與取消規則）與 camp_rules（進退場時間、夜衝規定、門禁管制音量、寵物規定、禁用高耗電電器等）。
-7. official_photo_url 請優先填入該營地清晰實景圖 HTTPS 網址（如找不到可留 ""，系統會使用申請頁偵測圖或地形卡）。
+4. 若該營區屬於「固定每季／每月定時開放訂位（例如每季首日、每月1日開放下個月表單或搶位）」，請將 "定時開放" 加入 feature_tags，並填寫 timed_release: true 與 timed_release_rule。
+5. booking_platform 只能是以下之一：愛露營、露營樂、官網線上、FB／Line私訊、電話預約、開心露營、其他。
+6. booking_difficulty_code 只能是："hot"（超搶位）、"moderate"（熱門建議提早訂）、"easy"（相對好訂）、"check"（需先確認）。
+7. status_code 只能是 "active"（營業中）、"check"（需確認）、"paused"（暫停營業）。
+8. official_photo_url 請優先填入該營地清晰純實景圖 HTTPS 網址（勿選 logo、平面圖或人臉紀念照；找不到可留 ""，系統會自動從公開遊記補抓實景照）。
 
 【必須輸出的 JSON 欄位結構】
 {{
@@ -182,31 +361,33 @@ def call_gemini_research(req_item):
   "county": "縣市（例如：新竹縣、苗栗縣、南投縣、桃園市、台中市、宜蘭縣）",
   "district": "鄉鎮市區（例如：五峰鄉、泰安鄉）",
   "address": "地址或衛星導航地標",
-  "elevation_m": 950,
+  "elevation_m": 800,
   "status": "營業中",
   "status_code": "active",
-  "rating": "",
-  "feature_tags": ["森林區", "獨立包區"],
+  "rating": "4.6★",
+  "feature_tags": ["有展望", "獨立包區"],
   "feature_summary": "一句話精華特色總結（40字內）",
-  "tree_landscape": "林相與景觀特色（例如：原始杉木林、落羽松、雲海展望、櫻花季）",
-  "terrain_layout": "地形與分區規劃（例如：階梯狀分層、獨門獨院獨立包區）",
-  "ground_surface": "地面鋪面（例如：草地、碎石、雨棚、棧板）",
-  "parking_mode": "車輛停放方式（例如：人車分離、車停帳邊）",
+  "tree_landscape": "林相與景觀特色（例如：雲海大景、櫻花季、螢火蟲、厚實草皮）",
+  "terrain_layout": "地形與分區規劃（例如：分區小包區、階梯狀分層）",
+  "ground_surface": "地面鋪面（例如：厚實草地、雨棚、碎石）",
+  "parking_mode": "車輛停放方式（例如：部分人車分離／車停營位旁）",
   "is_car_separated": false,
   "has_private_zones": true,
   "is_hard_to_book": false,
-  "booking_difficulty": "🟢 相對好訂",
-  "booking_difficulty_code": "easy",
+  "timed_release": false,
+  "timed_release_rule": "",
+  "booking_difficulty": "🟡 熱門建議提早訂",
+  "booking_difficulty_code": "moderate",
   "recommended_zones": "推薦區域或獨立包區名稱與帳數",
   "price_min": 1000,
   "price_max": 1200,
   "price_short": "NT$1,000–1,200／帳",
   "price_detail": "各區帳位費、包區費與額外人數費說明",
-  "night_camp_price": "夜衝費用與入場時間（或寫無夜衝）",
+  "night_camp_price": "夜衝費用與入場時間（或寫依營主公告）",
   "large_tent_note": "營位尺寸與大帳／客廳帳容納提醒",
-  "booking_platform": "愛露營",
+  "booking_platform": "FB／Line私訊",
   "booking_method": "訂位方式摘要",
-  "booking_url": "實際訂位頁網址",
+  "booking_url": "實際訂位頁或官方連結",
   "booking_contact": "聯絡電話、LINE ID 或粉專名稱",
   "booking_guide": "營區訂位介紹：開放訂位時間、包區條件、退改與天候延期規定",
   "checkin_checkout": "進場與拔營離場時間",
@@ -222,27 +403,30 @@ def call_gemini_research(req_item):
   "fallback_photo_urls": []
 }}"""
 
+    body_plain = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
+    }
     body_with_url = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "tools": [{"url_context": {}}],
         "generationConfig": {"temperature": 0.1},
     }
-    body_plain = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
-    }
+    # If official_url is FB/login wall, skip url_context first so Gemini relies cleanly on our scraped excerpts
+    is_fb = "facebook.com" in raw_url.lower() or is_login_wall_url(raw_url)
+    modes = (("plain_json", body_plain), ("url_context", body_with_url)) if is_fb else (("url_context", body_with_url), ("plain_json", body_plain))
 
     last_err = None
     for model in models:
         endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        for mode, payload in (("url_context", body_with_url), ("plain_json", body_plain)):
+        for mode, payload in modes:
             req = urllib.request.Request(
                 endpoint,
                 data=json.dumps(payload).encode("utf-8"),
                 headers={
                     "Content-Type": "application/json",
                     "x-goog-api-key": api_key,
-                    "User-Agent": "camp-compare-auto-ingest/1.0",
+                    "User-Agent": "camp-compare-auto-ingest/2.0",
                 },
                 method="POST",
             )
@@ -255,6 +439,8 @@ def call_gemini_research(req_item):
                 if not text.strip():
                     raise RuntimeError(f"Empty Gemini response ({model}/{mode})")
                 parsed = extract_json_object(text)
+                parsed["_scraped_photo_urls"] = scraped_photo_urls
+                parsed["_discovered_fb_url"] = discovered_fb_url
                 print(f"  [ok] Gemini research succeeded via {model} ({mode})")
                 return parsed, model
             except urllib.error.HTTPError as e:
@@ -327,9 +513,29 @@ def normalize_camp_record(raw, req_item, existing_ids):
     if diff_code == "hot" and "需搶位" not in tags:
         tags.append("需搶位")
 
-    booking_url = str(raw.get("booking_url") or req_item.get("official_url") or "").strip()
-    intro_url = str(raw.get("intro_url") or req_item.get("official_url") or booking_url).strip()
+    raw_req_url = str(req_item.get("official_url") or "").strip()
+    discovered_fb = str(raw.get("_discovered_fb_url") or "").strip()
+    safe_fallback_url = "" if is_login_wall_url(raw_req_url) else raw_req_url
+    if not safe_fallback_url and discovered_fb:
+        safe_fallback_url = discovered_fb
+
+    booking_url = str(raw.get("booking_url") or "").strip()
+    if not booking_url or is_login_wall_url(booking_url):
+        booking_url = safe_fallback_url or discovered_fb
+
+    intro_url = str(raw.get("intro_url") or "").strip()
+    if not intro_url or is_login_wall_url(intro_url):
+        intro_url = safe_fallback_url or discovered_fb or booking_url
+
     rules_url = str(raw.get("rules_url") or "").strip()
+    if is_login_wall_url(rules_url):
+        rules_url = ""
+
+    timed_release = bool(raw.get("timed_release")) or ("定時開放" in tags)
+    timed_release_rule = str(raw.get("timed_release_rule") or "").strip()
+    if timed_release and "定時開放" not in tags:
+        tags.append("定時開放")
+
     map_query = urllib.parse.quote(f"{name} {county}{district} 露營區".strip())
     map_url = f"https://www.google.com/maps/search/?api=1&query={map_query}"
 
@@ -353,7 +559,7 @@ def normalize_camp_record(raw, req_item, existing_ids):
         "status": status_label,
         "status_code": status_code,
         "rating": str(raw.get("rating") or "").strip(),
-        "feature_tags": tags[:8],
+        "feature_tags": tags[:9],
         "feature_summary": str(raw.get("feature_summary") or "、".join(tags[:4])).strip(),
         "tree_landscape": str(raw.get("tree_landscape") or "依營區現場景觀為主").strip(),
         "terrain_layout": str(raw.get("terrain_layout") or "依營區分區規劃").strip(),
@@ -362,6 +568,8 @@ def normalize_camp_record(raw, req_item, existing_ids):
         "is_car_separated": bool(raw.get("is_car_separated")) or ("人車分離" in tags),
         "has_private_zones": bool(raw.get("has_private_zones")) or ("獨立包區" in tags),
         "is_hard_to_book": bool(raw.get("is_hard_to_book")) or (diff_code == "hot") or ("需搶位" in tags),
+        "timed_release": timed_release,
+        "timed_release_rule": timed_release_rule,
         "booking_difficulty": str(raw.get("booking_difficulty") or diff_map[diff_code]).strip(),
         "booking_difficulty_code": diff_code,
         "recommended_zones": str(raw.get("recommended_zones") or "依訂位頁面各區配置").strip(),
@@ -396,11 +604,16 @@ def normalize_camp_record(raw, req_item, existing_ids):
         "map_url": map_url,
     }
 
-    # Photo candidates: Gemini photo + fallback list + Worker og:image
+    # Photo candidates: Gemini photo + fallback list + Worker og:image + scraped public guide photos
     photo_candidates = []
-    for u in [raw.get("official_photo_url"), *(raw.get("fallback_photo_urls") or []), req_item.get("official_image")]:
+    for u in [
+        raw.get("official_photo_url"),
+        *(raw.get("fallback_photo_urls") or []),
+        req_item.get("official_image"),
+        *(raw.get("_scraped_photo_urls") or []),
+    ]:
         us = str(u or "").strip()
-        if us.startswith("http") and not JUNK_IMG_RE.search(us) and us not in photo_candidates:
+        if us.startswith("http") and not JUNK_IMG_RE.search(us) and not is_login_wall_url(us) and us not in photo_candidates:
             photo_candidates.append(us)
 
     # Generate custom terrain & elevation SVG card (always)
@@ -410,16 +623,86 @@ def normalize_camp_record(raw, req_item, existing_ids):
     with open(os.path.join(IMG_DIR, svg_name), "w", encoding="utf-8") as f:
         f.write(make_info_svg(record))
 
-    # Download & magic-byte verify real photo (fallback to info SVG if unavailable)
-    photo_rel, used_photo_url = download_verified_image(photo_candidates, f"{cid}_site")
+    # Download up to 5 verified scenic photos (deduplicated, resized <= 960px, skipping white-bg maps)
+    saved_photos, used_urls = download_multi_scenic_photos(photo_candidates, cid, max_photos=5)
+    if not saved_photos:
+        photo_rel, used_photo_url = download_verified_image(photo_candidates, f"{cid}_site")
+        if photo_rel:
+            saved_photos = [photo_rel]
+            used_urls = [used_photo_url]
+
     record["images"] = {
-        "photo": photo_rel or svg_rel,
-        "has_real_photo": bool(photo_rel),
+        "photo": saved_photos[0] if saved_photos else svg_rel,
+        "photos": saved_photos,
+        "has_real_photo": bool(saved_photos),
         "info_svg": svg_rel,
-        "official_photo_url": used_photo_url,
+        "official_photo_url": used_urls[0] if used_urls else "",
     }
 
     return record
+
+
+def download_multi_scenic_photos(candidates, cid, max_photos=5):
+    """Download up to max_photos clean, deduplicated scenic JPEGs into site/images/."""
+    try:
+        import io
+        from PIL import Image
+    except ImportError:
+        return [], []
+
+    def ahash(im):
+        g = im.convert("L").resize((8, 8))
+        px = list(g.get_flattened_data()) if hasattr(g, "get_flattened_data") else list(g.getdata())
+        avg = sum(px) / 64.0
+        return sum((1 << i) for i, p in enumerate(px) if p >= avg)
+
+    def is_white_map(im):
+        small = im.convert("RGB").resize((64, 64))
+        px = list(small.get_flattened_data()) if hasattr(small, "get_flattened_data") else list(small.getdata())
+        return sum(1 for r, g, b in px if r > 235 and g > 235 and b > 235) / len(px) > 0.42
+
+    saved_rels, used_urls, hashes = [], [], []
+    # Spread across candidates if many (to avoid taking 5 consecutive pics from 1 section)
+    if len(candidates) > 18:
+        step = max(1, len(candidates) // 18)
+        ordered = candidates[:3] + candidates[3::step] + [u for u in candidates[3:] if u not in candidates[3::step]]
+    else:
+        ordered = candidates
+
+    for u in ordered:
+        if len(saved_rels) >= max_photos:
+            break
+        try:
+            headers = {"User-Agent": BROWSER_UA}
+            if "camp8.tw" in u:
+                headers["Referer"] = "https://camp8.tw/"
+            elif "easycamp.com.tw" in u:
+                headers["Referer"] = "https://www.easycamp.com.tw/"
+            req = urllib.request.Request(u, headers=headers)
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = resp.read(6_000_000)
+            im = Image.open(io.BytesIO(data)).convert("RGB")
+            w, h = im.size
+            if w < 500 or h < 320 or w / h < 0.75 or w / h > 2.4:
+                continue
+            if is_white_map(im):
+                continue
+            ah = ahash(im)
+            if any(bin(ah ^ eh).count("1") <= 6 for eh in hashes):
+                continue
+            hashes.append(ah)
+            if im.width > 960:
+                im = im.resize((960, int(im.height * 960 / im.width)), Image.LANCZOS)
+            idx = len(saved_rels) + 1
+            fname = f"{cid}_site.jpg" if idx == 1 else f"{cid}_site_{idx}.jpg"
+            im.save(os.path.join(IMG_DIR, fname), "JPEG", quality=82, optimize=True)
+            saved_rels.append(f"images/{fname}")
+            used_urls.append(u)
+        except Exception:
+            continue
+
+    print(f"  [photos] Saved {len(saved_rels)}/{max_photos} scenic photo(s) for {cid}")
+    return saved_rels, used_urls
 
 
 def bump_cache_busters(camp_count):
@@ -442,6 +725,13 @@ def bump_cache_busters(camp_count):
             )
         with open(path, "w", encoding="utf-8") as f:
             f.write(html_txt)
+    app_js = os.path.join(ROOT, "site", "app.js")
+    if os.path.exists(app_js):
+        js_txt = open(app_js, "r", encoding="utf-8").read()
+        js_txt2 = re.sub(r'(const IMG_VER = ")[0-9-]+(")', rf"\g<1>{stamp}\g<2>", js_txt)
+        if js_txt2 != js_txt:
+            with open(app_js, "w", encoding="utf-8") as f:
+                f.write(js_txt2)
     print(f"Updated cache-busters to ?v={stamp} (count={camp_count})")
 
 

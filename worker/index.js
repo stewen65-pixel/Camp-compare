@@ -339,7 +339,9 @@ async function handleVerify(request) {
     });
 
     result.statusCode = resp.status;
-    const finalUrl = resp.url || check.cleanUrl;
+    const rawFinalUrl = resp.url || check.cleanUrl;
+    const isLoginRedirect = /\/login(?:\.php|\/|\?|$)|\/checkpoint\b|accounts\.google\.com/i.test(rawFinalUrl);
+    const finalUrl = isLoginRedirect ? check.cleanUrl : rawFinalUrl;
     const finalCheck = validateOfficialUrl(finalUrl);
     if (!finalCheck.ok) {
       await resp.body?.cancel().catch(() => {});
@@ -351,7 +353,7 @@ async function handleVerify(request) {
     }
 
     const contentType = (resp.headers.get("Content-Type") || "").toLowerCase();
-    if (resp.ok && (contentType.includes("text/html") || contentType.includes("application/xhtml"))) {
+    if (!isLoginRedirect && resp.ok && (contentType.includes("text/html") || contentType.includes("application/xhtml"))) {
       const html = await readBoundedHead(resp);
       const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
       const rawTitle = titleMatch ? decodeHtmlEntities(titleMatch[1]) : "";
@@ -359,7 +361,7 @@ async function handleVerify(request) {
       const title = ogTitle || rawTitle;
 
       const isBotWall =
-        /just a moment|attention required|access denied|403 forbidden|404 not found|page not found|verify you are human|log in or sign up/i.test(
+        /just a moment|attention required|access denied|403 forbidden|404 not found|page not found|verify you are human|log in or sign up|登入或註冊/i.test(
           title
         );
 
@@ -379,7 +381,7 @@ async function handleVerify(request) {
           }
         }
         const canonical = extractCanonical(html, finalUrl);
-        if (canonical) {
+        if (canonical && !/\/login(?:\.php|\/|\?|$)|\/checkpoint\b/i.test(canonical)) {
           const canCheck = validateOfficialUrl(canonical);
           result.canonicalUrl = canCheck.ok ? canCheck.cleanUrl : finalCheck.cleanUrl;
         } else {

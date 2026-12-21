@@ -38,6 +38,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Pillow (for multi-photo scenic verification)
+        run: pip install -q pillow
+
       - name: Set up Node.js (for syntax check)
         uses: actions/setup-node@v4
         with:
