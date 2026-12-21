@@ -137,12 +137,18 @@
     return `前往訂位連結 ↗`;
   }
 
+  const IMG_VER = "20261221-1430";
+  function withImgVer(u) {
+    if (!u || u.includes("?")) return u;
+    return `${u}?v=${IMG_VER}`;
+  }
+
   function getRealPhotos(c) {
     if (Array.isArray(c.images?.photos) && c.images.photos.length) {
-      return c.images.photos;
+      return c.images.photos.map(withImgVer);
     }
     if (c.images?.photo && c.images?.has_real_photo) {
-      return [c.images.photo];
+      return [withImgVer(c.images.photo)];
     }
     return [];
   }

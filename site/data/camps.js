@@ -5,7 +5,7 @@ window.CAMP_DATA = {
     "total": 39,
     "source_sheet_id": "1zfgW9vcMAW5rUUidU0mtKTyRgnfBrYDpi7frT2n4uaY",
     "data_note": "已由原 Google Sheet 39 筆候選營地逐筆查證訂位連結、開放規則、營區公告守則與實景照片（含修正舊版愛露營／露營樂代碼）",
-    "total_photos": 194
+    "total_photos": 193
   },
   "camps": [
     {
@@ -495,7 +495,8 @@ window.CAMP_DATA = {
           "images/big-bear-daddy_site.jpg",
           "images/big-bear-daddy_site_2.jpg",
           "images/big-bear-daddy_site_3.jpg",
-          "images/big-bear-daddy_site_4.jpg"
+          "images/big-bear-daddy_site_4.jpg",
+          "images/big-bear-daddy_site_5.jpg"
         ]
       },
       "is_timed_release": true,
@@ -703,8 +704,7 @@ window.CAMP_DATA = {
           "images/papa-story_site.jpg",
           "images/papa-story_site_2.jpg",
           "images/papa-story_site_3.jpg",
-          "images/papa-story_site_4.jpg",
-          "images/papa-story_site_5.jpg"
+          "images/papa-story_site_4.jpg"
         ]
       },
       "is_timed_release": false,
@@ -1056,8 +1056,7 @@ window.CAMP_DATA = {
           "images/evergreen-glamping_site.jpg",
           "images/evergreen-glamping_site_2.jpg",
           "images/evergreen-glamping_site_3.jpg",
-          "images/evergreen-glamping_site_4.jpg",
-          "images/evergreen-glamping_site_5.jpg"
+          "images/evergreen-glamping_site_4.jpg"
         ]
       },
       "is_timed_release": false,
